@@ -18,6 +18,7 @@ import {
 import logoPsinet from '../../assets/logo_psinet.png';
 import logoEdificio from '../../assets/LogoEdificio.png';
 import EscanerDocumento from '../../componentes/EscanerDocumento';
+import SelectConOtro from '../../componentes/SelectConOtro';
 import VisorFoto from '../../componentes/VisorFoto';
 import { fotoConBloque, type FotoAmpliada } from '../../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../../lib/copiarImagen';
@@ -48,6 +49,8 @@ import { PLANTILLA_PRE, generarWordCPE, nombreArchivoCPE } from './word';
 /** Deja la plantilla en la caché del teléfono (el service worker la guarda al pedirla), así se genera sin señal. */
 const precargar = (url: string) => { void fetch(url).catch(() => undefined); };
 const GRUPOS_PRE = [...new Set(EQUIPOS_PRE.map(e => e.grupo))];
+/** Sigla del equipo en el rollout de la desinstalación. */
+const SIGLAS_EQUIPO = ['CAEX', 'ALJIBE', 'BULLDOZER', 'CARGADOR', 'EXCAVADORA', 'PALA', 'WHEELDOZER'];
 
 interface Props {
   /** Formato de un informe nuevo (un borrador abierto trae el suyo). */
@@ -118,6 +121,20 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   // --- Equipo: se completa con lo guardado en informes anteriores del mismo camión ---
   const conocidos = useMemo(() => equiposConocidos(anteriores.filter(a => a.id !== borradorInicial?.id)), [anteriores, borradorInicial?.id]);
   const cambiarEquipo = (patch: Partial<EquipoCPE>) => setEquipo(e => ({ ...e, ...patch }));
+  const equiposLista = useMemo(() => [...conocidos.keys()].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })), [conocidos]);
+
+  // Ubicaciones: las del formato, las de los sitios de la división y las usadas en otros informes CPE.
+  const ubicacionesLista = useMemo(() => {
+    const vistas = new Map<string, string>();
+    const clave = (u: string) => u.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').toLowerCase();
+    const usadas = anteriores.map(a => (esCPE(a.datos) ? (a.datos as Partial<DatosCPE>).ubicacion ?? '' : ''));
+    for (const u of [...UBICACIONES_SUGERIDAS, ...usadas, ...Object.values(cfg.ubicacionPorCarro)]) {
+      const t = u.trim();
+      if (t && !vistas.has(clave(t))) vistas.set(clave(t), t);
+    }
+    return [...vistas.values()].sort((a, b) => a.localeCompare(b, 'es'));
+  }, [anteriores, cfg]);
+  const sitiosLte = useMemo(() => cfg.carros.filter(c => c.startsWith('LTE')), [cfg]);
   const prefijoInterno = formato === 'preinstalacion' ? (eqPre.prefijoInterno ?? '') : !equipo.sigla.trim() || equipo.sigla.trim().toUpperCase() === 'CAEX' ? 'CE' : '';
   const fijarInterno = (valor: string) => {
     const interno = normalizarInterno(valor, prefijoInterno);
@@ -476,9 +493,10 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className={claseEtiqueta} htmlFor="cpe-interno">N° interno del equipo</label>
-              <input id="cpe-interno" type="text" value={equipo.interno} list="cpe-equipos" autoCapitalize="characters" placeholder={formato === 'preinstalacion' && !eqPre.prefijoInterno ? 'Ej: N° interno del equipo' : 'Ej: CE-140'}
-                onChange={e => cambiarEquipo({ interno: e.target.value })} onBlur={e => fijarInterno(e.target.value)} className={campo} />
-              <datalist id="cpe-equipos">{[...conocidos.keys()].map(k => <option key={k} value={k} />)}</datalist>
+              <SelectConOtro id="cpe-interno" value={equipo.interno} opciones={equiposLista} mayusculas className={campo}
+                textoOtro="Otro equipo…" textoVacio="Elige el equipo…"
+                placeholder={formato === 'preinstalacion' && !eqPre.prefijoInterno ? 'N° interno del equipo' : 'Ej: CE-140'}
+                onChange={v => (conocidos.has(v) ? fijarInterno(v) : cambiarEquipo({ interno: v }))} onBlurOtro={fijarInterno} />
             </div>
             <div>
               <label className={claseEtiqueta} htmlFor="cpe-fecha">Fecha</label>
@@ -507,8 +525,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
             {conFotos && (
               <div>
                 <label className={claseEtiqueta} htmlFor="cpe-ubicacion">Ubicación del equipo</label>
-                <input id="cpe-ubicacion" type="text" value={ubicacion} list="cpe-ubicaciones" onChange={e => setUbicacion(e.target.value)} placeholder="Ej: Truckshop" className={campo} />
-                <datalist id="cpe-ubicaciones">{UBICACIONES_SUGERIDAS.map(u => <option key={u} value={u} />)}</datalist>
+                <SelectConOtro id="cpe-ubicacion" value={ubicacion} opciones={ubicacionesLista} onChange={setUbicacion} className={campo}
+                  textoOtro="Otra ubicación…" textoVacio="Elige la ubicación…" placeholder="Escribe la ubicación" />
               </div>
             )}
           </div>
@@ -541,8 +559,12 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
             {conocidos.has(equipo.interno) && <p className="text-[11px] text-[#1e6b34] font-bold mb-2">Datos completados con el último informe de {equipo.interno}.</p>}
             {esDesinst ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className={claseEtiqueta} htmlFor="cpe-r-sigla">Equipo</label>
+                  <SelectConOtro id="cpe-r-sigla" value={equipo.sigla} opciones={SIGLAS_EQUIPO} onChange={v => cambiarEquipo({ sigla: v.toUpperCase() })}
+                    className={campo} textoOtro="Otro…" textoVacio="Elige…" placeholder="Ej: CAEX" mayusculas />
+                </div>
                 {([
-                  ['sigla', 'Equipo (sigla)', 'Ej: CAEX', 'characters'],
                   ['cpe', 'CPE', 'Ej: CPE_91', 'characters'],
                   ['enclosure', 'Enclosure', 'Ej: 254460369', 'numeric'],
                   ['nombre', 'Nombre del Sar-H', 'Ej: CDLO-RJI-SARHm-091', 'characters'],
@@ -619,8 +641,9 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
               </div>
               <div>
                 <label className={claseEtiqueta} htmlFor="cpe-sitio">Sitio LTE al que quedó conectado</label>
-                <input id="cpe-sitio" type="text" value={falla.sitioLte} list="cpe-sitios" onChange={e => cambiarFalla({ sitioLte: e.target.value })} placeholder="Ej: LTE_CMF_02-1" className={campo} />
-                <datalist id="cpe-sitios">{cfg.carros.filter(c => c.startsWith('LTE')).map(c => <option key={c} value={c} />)}</datalist>
+                <SelectConOtro id="cpe-sitio" value={falla.sitioLte} opciones={sitiosLte} onChange={v => cambiarFalla({ sitioLte: v })} className={campo}
+                  textoOtro="Otro sitio…" textoVacio="Elige el sitio LTE…" placeholder="Ej: LTE_CMF_02-1" mayusculas
+                  etiqueta={c => (cfg.ubicacionPorCarro[c] ? `${c} — ${cfg.ubicacionPorCarro[c]}` : c)} />
               </div>
             </div>
             <div className="flex gap-2 flex-wrap mb-3">

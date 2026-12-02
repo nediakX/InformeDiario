@@ -222,7 +222,7 @@ export const FIRMAS_DEFECTO: Record<FormatoCPE, { revisados: Firmante[]; aprobad
   },
 };
 
-export const UBICACIONES_SUGERIDAS = ['Truckshop', 'La Negra'];
+export const UBICACIONES_SUGERIDAS = ['Truckshop', 'La Negra', 'Patio Pala Tepsac'];
 
 // ---------------------------------------------------------------------------------------
 // Equipo: placa y número
