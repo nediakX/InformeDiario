@@ -65,8 +65,9 @@ export function esSupervisorGG(perfil: { rut: string | null; rol?: string | null
   return esSupervisorListado;
 }
 
-/** Bloques del panel principal ("Mini" = versión de una línea, para la columna lateral). */
-export type BloqueInicio = 'contrato' | 'revisar' | 'turno' | 'turnoMini' | 'hoy' | 'generadores' | 'generadoresMini' | 'mapa' | 'accesos';
+/** Bloques del panel principal ("Mini" = versión de una línea, para la columna lateral). `baterias` y
+ *  `mantencionGG` son de División El Salvador (en Andina no se muestran). */
+export type BloqueInicio = 'contrato' | 'revisar' | 'turno' | 'turnoMini' | 'hoy' | 'generadores' | 'generadoresMini' | 'baterias' | 'mantencionGG' | 'mapa' | 'accesos';
 /** Accesos directos a pantallas (en el orden de "Todas las opciones"). */
 export const IDS_TAREA = [
   'checklist', 'gg', 'tablaMantenimiento', 'baterias', 'impresion', 'mapa',
@@ -92,8 +93,9 @@ export interface DisenoInicio {
 export const DISENO_INICIO: Record<Rol, DisenoInicio> = {
   tecnico: { principal: ['hoy', 'revisar', 'mapa'], lateral: ['accesos', 'turnoMini', 'generadoresMini'], accesos: ['checklist', 'gg', 'falla', 'borradores'] },
   experto_sso: { principal: ['hoy', 'revisar', 'mapa'], lateral: ['accesos', 'turnoMini', 'generadoresMini'], accesos: ['checklist', 'gg', 'falla', 'borradores'] },
-  electrico: { principal: ['hoy', 'revisar', 'mapa'], lateral: ['accesos', 'generadoresMini', 'turnoMini'], accesos: ['baterias', 'falla', 'checklist', 'mantenimiento', 'borradores'] },
-  electromecanico: { principal: ['generadores', 'hoy', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['gg', 'tablaMantenimiento', 'mantenimiento', 'checklist', 'borradores'] },
+  // El eléctrico está a cargo de las baterías y el electromecánico de los mantenimientos de GG: eso va primero.
+  electrico: { principal: ['baterias', 'hoy', 'revisar', 'mapa'], lateral: ['accesos', 'generadoresMini', 'turnoMini'], accesos: ['baterias', 'falla', 'checklist', 'mantenimiento', 'borradores'] },
+  electromecanico: { principal: ['generadores', 'mantencionGG', 'hoy', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['gg', 'tablaMantenimiento', 'mantenimiento', 'checklist', 'borradores'] },
   supervisor: { principal: ['revisar', 'generadores', 'hoy', 'mapa'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
   lider_tecnico: { principal: ['revisar', 'generadores', 'hoy', 'mapa'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
   ingeniero_especialista: { principal: ['revisar', 'generadores', 'hoy', 'mapa'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
@@ -102,7 +104,7 @@ export const DISENO_INICIO: Record<Rol, DisenoInicio> = {
 };
 
 /** "Ver todo": el inicio completo, igual para todos, en una columna. */
-export const ORDEN_COMPLETO: BloqueInicio[] = ['turno', 'hoy', 'revisar', 'generadores', 'mapa'];
+export const ORDEN_COMPLETO: BloqueInicio[] = ['turno', 'hoy', 'revisar', 'generadores', 'mantencionGG', 'baterias', 'mapa'];
 
 /** Inicio de División Andina: la misma distribución que El Salvador (mismos bloques y en el mismo lugar).
  *  Solo cambian los accesos rápidos de cada rol (Andina usa la mantención preventiva y no tiene presentaciones

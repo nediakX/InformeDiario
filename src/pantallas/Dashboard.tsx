@@ -20,6 +20,8 @@ import { hoyLocalISO, formatDiaMes, formatFechaLarga } from '../datos/fechas';
 import { semanaDeFecha, turnosDeDivision, DIAS_POR_TURNO } from '../datos/turnos';
 import { estadoChecklistDelDia } from '../informes/checklist/catalogo';
 import MonitorGeneradores from './MonitorGeneradores';
+import ResumenBaterias from './ResumenBaterias';
+import ResumenMantenimientoGG from './ResumenMantenimientoGG';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
 // La vista previa del mapa trae Leaflet: se carga aparte para no demorar el panel.
@@ -60,7 +62,8 @@ function Tarea({ id, estado, tono, etiqueta, ayuda, onClick }: {
 }
 
 interface DashboardProps {
-  onNavigate: (view: 'borradores' | 'cierre' | 'presentacion' | 'presentacion-fds' |'checklist' | 'impresion' | 'reportabilidad-gg' | 'tabla-mantenimiento' | 'baterias' | 'archivo' | 'mapa' | 'admin' | 'perfil') => void;
+  /** `param`: lo que va en la ruta (por ejemplo, el carro en la Medición de baterías). */
+  onNavigate: (view: 'borradores' | 'cierre' | 'presentacion' | 'presentacion-fds' |'checklist' | 'impresion' | 'reportabilidad-gg' | 'tabla-mantenimiento' | 'baterias' | 'archivo' | 'mapa' | 'admin' | 'perfil', param?: string | null) => void;
   /** Informes de hoy (Día y Noche), guardados o todavía pendientes: la persona elige con cuál trabajar. */
   informesHoy?: BorradorEntry[];
   onAbrirInforme: (entry: BorradorEntry) => void;
@@ -503,6 +506,9 @@ export default function Dashboard({
     generadores: <MonitorGeneradores onAbrir={() => onNavigate('reportabilidad-gg')} detalleInicial={rol === 'electromecanico' ? true : rol === 'contrato' ? false : undefined} />,
     turnoMini,
     generadoresMini: <MonitorGeneradores compacto onAbrir={() => onNavigate('reportabilidad-gg')} />,
+    // Medición de baterías y tabla de mantenimiento: solo División El Salvador.
+    baterias: division === 'el_salvador' ? <ResumenBaterias onAbrir={carro => onNavigate('baterias', carro ?? null)} /> : null,
+    mantencionGG: division === 'el_salvador' ? <ResumenMantenimientoGG onAbrir={() => onNavigate('tabla-mantenimiento')} /> : null,
     mapa: SITIOS_MAPA[division] ? <Suspense fallback={null}><MiniMapaSitios onAbrir={() => onNavigate('mapa')} /></Suspense> : null,
     accesos,
   };

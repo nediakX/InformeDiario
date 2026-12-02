@@ -540,3 +540,93 @@ html[data-tema-oscuro] .dash-previa__boton:hover { background: #4a4020; }
   .dash-gg-dato { display: flex; width: 100%; }
   .dash-gg-dato button { flex: 1 1 auto; padding: 4px 6px; font-size: 0.68rem; }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Baterías (inicio del técnico eléctrico) y Mantenimiento de GG (inicio del electromecánico).
+   Mismos colores de estado que los generadores; el estado siempre va también con ícono y texto.
+   --------------------------------------------------------------------------------------------- */
+.dash-bat__subtitulo { margin: 0; font-size: 0.78rem; font-weight: 700; color: var(--text-soft); }
+.dash-bat__aviso { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; margin: 0; font-size: 0.8rem; color: var(--text-soft); }
+.dash-bat__aviso svg { flex: none; margin-top: 2px; }
+.dash-bat__baterias { display: grid; gap: 6px; }
+/* Baterías por estado: un tramo por estado, separados por una línea del color del panel. */
+.dash-bat__barra { display: flex; gap: 2px; height: 14px; border-radius: 999px; overflow: hidden; }
+.dash-bat__tramo { min-width: 4px; }
+.dash-bat__tramo--buen_estado { background: #1e8e3e; }
+.dash-bat__tramo--advertencia { background: #d39b00; background: repeating-linear-gradient(135deg, #d39b00 0 4px, #ebbd45 4px 7px); }
+.dash-bat__tramo--falla { background: #b3261e; }
+.dash-bat__tramo--sin_medir { background: var(--bg-eef1f2, #eef1f2); box-shadow: inset 0 0 0 1px var(--line); }
+.dash-bat__leyenda, .dash-mgg__leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.76rem; color: var(--ink); }
+.dash-bat__leyenda li, .dash-mgg__leyenda li { display: inline-flex; align-items: center; gap: 5px; }
+.dash-mgg__leyenda { font-size: 0.72rem; color: var(--text-soft); }
+.dash-bat__muestra { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+/* Carros: un cuadro por carro con el estado de su batería más grave en la última medición. */
+.dash-bat__carros { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+.dash-bat-carro {
+  --dash-bat-borde: var(--line);
+  width: 100%; min-width: 0; display: grid; gap: 1px; padding: 6px 8px 6px 9px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-left: 4px solid var(--dash-bat-borde); border-radius: 8px; background: var(--panel); color: var(--ink);
+  transition: border-color 0.15s ease;
+}
+.dash-bat-carro:hover { border-color: var(--brand-blue); border-left-color: var(--dash-bat-borde); }
+.dash-bat-carro--buen_estado { --dash-bat-borde: #1e8e3e; }
+.dash-bat-carro--advertencia { --dash-bat-borde: #d39b00; background: var(--bg-fffcf3, #fffcf3); }
+.dash-bat-carro--falla { --dash-bat-borde: #b3261e; background: var(--bg-fdf6f6, #fdf6f6); }
+.dash-bat-carro--sin_medir { --dash-bat-borde: #8d9aa1; border-left-style: dashed; }
+.dash-bat-carro__codigo { font-size: 0.8rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-bat-carro__estado { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.dash-bat-carro__estado svg { flex: none; }
+.dash-bat-carro--buen_estado .dash-bat-carro__estado { color: var(--tx-1e6b34, #1e6b34); }
+.dash-bat-carro--advertencia .dash-bat-carro__estado { color: var(--tx-7a5b00, #7a5b00); }
+.dash-bat-carro--falla .dash-bat-carro__estado { color: var(--tx-a32626, #a32626); }
+.dash-bat-carro--sin_medir .dash-bat-carro__estado { color: var(--text-soft); }
+.dash-bat-carro__medir { font-size: 0.68rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-bat-carro__medir--vencida { color: var(--tx-a32626, #a32626); font-weight: 700; }
+.dash-bat-carro__medir--proxima { color: var(--tx-7a5b00, #7a5b00); font-weight: 700; }
+.dash-bat__pie { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; margin: 0; font-size: 0.78rem; color: var(--text-soft); }
+.dash-bat__pie > span { min-width: 0; }
+.dash-bat__pie b { color: var(--ink); }
+
+/* Mantenimiento de GG: una fila por generador (nombre · horas desde el último, con el semáforo · estado). */
+.dash-mgg__lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.dash-mgg-fila {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 4px 12px;
+  padding: 7px 2px; border-bottom: 1px solid var(--line-soft, #e2e7ea);
+}
+.dash-mgg-fila:last-child { border-bottom: 0; }
+.dash-mgg-fila__nombre { display: grid; min-width: 0; line-height: 1.25; }
+.dash-mgg-fila__nombre strong { font-size: 0.84rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-mgg-fila__nombre span { font-size: 0.72rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-mgg-fila__horas { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dash-mgg-fila__valor { flex: none; font-size: 0.8rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dash-mgg-barra { position: relative; flex: 1 1 auto; min-width: 60px; height: 10px; border-radius: 999px; background: var(--bg-eef1f2, #eef1f2); overflow: hidden; }
+.dash-mgg-barra__relleno { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; }
+.dash-mgg-barra__relleno--verde { background: #1e8e3e; }
+.dash-mgg-barra__relleno--naranjo { background: #d39b00; }
+.dash-mgg-barra__relleno--rojo { background: #b3261e; }
+/* Marcas de 200 h y 240 h (donde cambia el semáforo). */
+.dash-mgg-barra__marca { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--panel); }
+.dash-mgg-fila__estado { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 6px; min-width: 0; }
+.dash-mgg-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.dash-mgg-chip--vencido { background: var(--bg-fbe9e9, #fbe9e9); color: var(--tx-a32626, #a32626); }
+.dash-mgg-chip--proximo { background: var(--bg-fff3cd, #fff3cd); color: var(--tx-7a5b00, #7a5b00); }
+.dash-mgg-chip--al_dia { background: var(--bg-e6f4ea, #e6f4ea); color: var(--tx-1e6b34, #1e6b34); }
+.dash-mgg-chip--sin_datos { background: var(--bg-eef1f2, #eef1f2); color: var(--text-soft); }
+.dash-mgg-fila__motivo { font-size: 0.72rem; color: var(--text-soft); white-space: nowrap; }
+.dash-bat__pie b.dash-mgg-correa--vencido { color: var(--tx-a32626, #a32626); }
+.dash-bat__pie b.dash-mgg-correa--proximo { color: var(--tx-7a5b00, #7a5b00); }
+
+@media (max-width: 720px) {
+  .dash-bat__carros { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .dash-bat-carro { padding: 6px 6px 6px 7px; }
+  .dash-bat-carro__codigo { font-size: 0.74rem; }
+  /* Generador: nombre y estado arriba; la barra de horas debajo, a todo el ancho. */
+  .dash-mgg-fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'nombre estado' 'horas horas'; }
+  .dash-mgg-fila__nombre { grid-area: nombre; }
+  .dash-mgg-fila__estado { grid-area: estado; }
+  .dash-mgg-fila__horas { grid-area: horas; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-bat-carro { transition: none; }
+}
