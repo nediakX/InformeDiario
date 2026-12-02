@@ -1,6 +1,6 @@
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { Fragment, Suspense, lazy, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChevronDown, ClipboardCheck, CloudOff, FileStack, FolderOpen, ChevronRight, Bell, FilePlus, Sun, Moon, Wrench, AlertTriangle, LayoutGrid, Pencil, Pin, Eye } from 'lucide-react';
+import { ChevronDown, ClipboardCheck, CloudOff, FileStack, FolderOpen, ChevronRight, Bell, FilePlus, Sun, Moon, Wrench, AlertTriangle, LayoutGrid, Pencil, Pin, Eye, Router } from 'lucide-react';
 import { useSesion, nombreVisible } from '../auth/sesion';
 import { useConexion } from '../lib/conexion';
 import { registrarDeshacer } from '../lib/deshacer';
@@ -23,13 +23,14 @@ import MonitorGeneradores from './MonitorGeneradores';
 import ResumenBaterias from './ResumenBaterias';
 import ResumenMantenimientoGG from './ResumenMantenimientoGG';
 import { esPreventiva } from '../informes/preventiva/modelo';
+import { DETALLE_FORMATO_CPE, NOMBRE_FORMATO_CPE, formatoDe, type FormatoCPE } from '../informes/cpe/modelo';
 import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
 // La vista previa del mapa trae Leaflet: se carga aparte para no demorar el panel.
 const MiniMapaSitios = lazy(() => import('./MiniMapaSitios'));
 import { PorRevisar, ResumenContrato } from './BloquesRol';
 import { DISENO_INICIO, DISENO_INICIO_ANDINA, ETIQUETA_CORTA_ROL, ETIQUETA_ROL, MAX_ACCESOS_RAPIDOS, ORDEN_COMPLETO, ROLES_INICIO, esRolInicio, rolDePersona, type BloqueInicio, type IdTarea, type Rol } from '../datos/roles';
 
-type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla';
+type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
 /** Rol con que el administrador está viendo el inicio (vista previa), mientras la pestaña siga abierta. */
 const CLAVE_VISTA_PREVIA = 'psinet_inicio_vista_rol';
 type EstadoPip = 'pendiente' | 'iniciado' | 'finalizado' | 'futuro' | 'no_realizado';
@@ -85,6 +86,10 @@ interface DashboardProps {
   onNuevaPreventiva: () => void;
   onNuevaFalla: () => void;
   onAbrirFalla: (entry: BorradorOtroEntry) => void;
+  /** Informes CPE guardados (pre-instalación, instalación y falla de CPE). */
+  borradoresCPE?: BorradorOtroEntry[];
+  onNuevoCPE: (formato: FormatoCPE) => void;
+  onAbrirCPE: (entry: BorradorOtroEntry) => void;
   /** Lleva a la pantalla de Borradores ya en la pestaña del tipo indicado. */
   onVerBorradores: (tipo: TipoBorradorTab) => void;
   /** Abre "Importar informe desde Word" (recuperar un informe borrado). */
@@ -101,7 +106,7 @@ export default function Dashboard({
   onNavigate, borradorCount, pendientesCount = 0, informesHoy = [], onAbrirInforme, onNuevoInforme,
   borradoresMantenimiento = [], borradoresFalla = [], checklistsCamioneta = [], borradoresSemana = [],
   onNuevoMantenimiento, onAbrirMantenimiento, onNuevaPreventiva, onNuevaFalla, onAbrirFalla, onVerBorradores, onImportar,
-  onMarcarNocheNoRealizada,
+  onMarcarNocheNoRealizada, borradoresCPE = [], onNuevoCPE, onAbrirCPE,
 }: DashboardProps) {
   const [modalNoche, setModalNoche] = useState(false);
   const [motivoNoche, setMotivoNoche] = useState('');
@@ -120,6 +125,10 @@ export default function Dashboard({
   const borradoresFallaEnCurso = borradoresFalla.filter(sinFinalizar);
   const borradoresModalMant = modalMant === 'preventiva' ? borradoresPreventiva : borradoresGenerador;
   const [modalFallaOpen, setModalFallaOpen] = useState(false);
+  // Informes CPE: cada formato con sus borradores en curso (la pre-instalación no lleva fotos: se finaliza a mano).
+  const [modalCPE, setModalCPE] = useState<FormatoCPE | null>(null);
+  const cpeEnCurso = (formato: FormatoCPE) => borradoresCPE.filter(e => formatoDe(e.datos) === formato && sinFinalizar(e));
+  const borradoresModalCPE = modalCPE ? cpeEnCurso(modalCPE) : [];
 
   // Turno de trabajo (A o B) según el calendario 7x7 y en qué día de su semana va.
   // Día o Noche no se deduce de la hora: cada informe se elige o se crea con su propio turno.
@@ -225,6 +234,13 @@ export default function Dashboard({
   const { elegidos, sinSubir: accesosSinSubir } = useAccesosElegidos(session.user, division);
   const [editorAccesos, setEditorAccesos] = useState(false);
 
+  // Informes CPE: con borradores en curso se elige cuál continuar; si no, se crea uno nuevo al tiro.
+  const tareaCPE = (id: IdTarea, formato: FormatoCPE) => {
+    const enCurso = cpeEnCurso(formato).length;
+    return <Tarea id={id} onClick={() => (enCurso ? setModalCPE(formato) : onNuevoCPE(formato))}
+      estado={enCurso ? `${enCurso} borrador${enCurso === 1 ? '' : 'es'}` : DETALLE_FORMATO_CPE[formato]} ayuda={!enCurso} />;
+  };
+
   // Accesos a cada pantalla (se usan en "Accesos rápidos" y en "Todas las opciones").
   const tareas: Record<IdTarea, ReactNode> = {
     checklist: <Tarea id="checklist" onClick={() => onNavigate('checklist')}
@@ -251,6 +267,9 @@ export default function Dashboard({
     preventiva: <Tarea id="preventiva"
       onClick={() => (borradoresPreventiva.length ? setModalMant('preventiva') : onNuevaPreventiva())}
       estado={borradoresPreventiva.length ? `${borradoresPreventiva.length} borrador${borradoresPreventiva.length === 1 ? '' : 'es'}` : 'Paneles, baterías, GG, torre y consolas'} />,
+    cpePreinstalacion: division === 'el_salvador' ? tareaCPE('cpePreinstalacion', 'preinstalacion') : null,
+    cpeInstalacion: division === 'el_salvador' ? tareaCPE('cpeInstalacion', 'instalacion') : null,
+    cpeFalla: division === 'el_salvador' ? tareaCPE('cpeFalla', 'falla') : null,
     mapa: SITIOS_MAPA[division] ? <Tarea id="mapa" onClick={() => onNavigate('mapa')}
       estado={SITIOS_MAPA[division]!.sitios.length
         ? `${SITIOS_MAPA[division]!.sitios.length + carrosSinUbicacion(division).length} carros en ${SITIOS_MAPA[division]!.nombre}`
@@ -277,6 +296,7 @@ export default function Dashboard({
   const GRUPOS_OPCIONES: { clave: string; titulo: string; icono: ReactNode; ids: IdTarea[] }[] = [
     { clave: 'terreno', titulo: 'Registros en terreno', icono: <ClipboardCheck size={15} aria-hidden="true" />, ids: ['checklist', 'gg', 'tablaMantenimiento', 'baterias', 'impresion', 'mapa'] },
     { clave: 'informes', titulo: 'Otros informes', icono: <FileStack size={15} aria-hidden="true" />, ids: ['cierre', 'presentacion', 'presentacionFds', 'preventiva', 'falla', 'mantenimiento'] },
+    { clave: 'cpe', titulo: 'CPE (equipos en CAEX)', icono: <Router size={15} aria-hidden="true" />, ids: ['cpePreinstalacion', 'cpeInstalacion', 'cpeFalla'] },
     { clave: 'archivo', titulo: 'Archivo', icono: <FolderOpen size={15} aria-hidden="true" />, ids: ['borradores', 'archivoDocumentos', 'recuperar', 'admin'] },
   ];
   const gruposVisibles = GRUPOS_OPCIONES.map(g => ({ ...g, visibles: g.ids.filter(coincide) })).filter(g => g.visibles.length > 0);
@@ -823,6 +843,67 @@ export default function Dashboard({
 
             <div className="flex justify-end">
               <button type="button" onClick={() => setModalFallaOpen(false)} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalCPE && (
+        <div className="fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center" onClick={() => setModalCPE(null)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="titulo-modal-cpe"
+            className="modal-anim w-full max-w-md bg-white rounded-xl p-6 shadow-xl space-y-4"
+            onClick={event => event.stopPropagation()}
+          >
+            <div>
+              <h2 id="titulo-modal-cpe" className="text-lg font-bold text-[#0E4660]">{NOMBRE_FORMATO_CPE[modalCPE]}</h2>
+              <p className="text-sm text-gray-500 mt-1">Continúa un borrador guardado o crea uno nuevo.</p>
+            </div>
+
+            {borradoresModalCPE.slice(0, 4).map(entry => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => { setModalCPE(null); onAbrirCPE(entry); }}
+                className="w-full text-left flex items-start gap-3 p-4 rounded-lg border-2 border-[#0E4660] bg-[#f0f6fb] hover:bg-[#e3eff9] transition-colors"
+              >
+                <span className="mt-0.5 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#0E4660] text-white">
+                  <Router size={16} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-display font-bold text-[#0E4660] truncate">{entry.titulo || 'Continuar borrador'}</span>
+                  <span className="block text-xs text-gray-500 mt-0.5">{formatFechaLarga(entry.fecha)}</span>
+                  {modalCPE !== 'preinstalacion' && <span className="block text-xs text-gray-500">{detalleOtro(entry)}</span>}
+                </span>
+              </button>
+            ))}
+
+            {borradoresModalCPE.length > 4 && (
+              <button type="button" onClick={() => { setModalCPE(null); onVerBorradores('cpe'); }} className="text-xs font-bold text-[#0E4660] underline">
+                Ver los {borradoresModalCPE.length} borradores guardados
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => { const f = modalCPE; setModalCPE(null); onNuevoCPE(f); }}
+              className="w-full flex items-center gap-3 p-4 rounded-lg border-2 border-[#DCE1E6] bg-white hover:bg-[#f0f6fb] transition-colors text-left"
+            >
+              <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#F5B300] text-white">
+                <FilePlus size={16} />
+              </span>
+              <span>
+                <span className="block font-display font-bold text-[#0E4660]">Crear uno nuevo</span>
+                <span className="block text-xs text-gray-500 mt-0.5">Parte con la fecha de hoy y los datos del formato.</span>
+              </span>
+            </button>
+
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setModalCPE(null)} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50">
                 Cancelar
               </button>
             </div>

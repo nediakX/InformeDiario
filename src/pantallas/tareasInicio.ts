@@ -1,7 +1,7 @@
 // Nombre, ícono y color de cada acceso del inicio (los usan el panel y el editor de accesos rápidos).
 import {
-  AlertTriangle, BatteryCharging, CalendarDays, ClipboardCheck, FileStack, FileUp, FolderArchive, FolderOpen, Fuel, Map as MapIcon, Presentation,
-  Printer, RadioTower, ShieldCheck, Table2, Wrench, type LucideIcon,
+  AlertTriangle, BatteryCharging, CalendarDays, ClipboardCheck, ClipboardList, FileStack, FileUp, FolderArchive, FolderOpen, Fuel, Map as MapIcon, Presentation,
+  Printer, RadioTower, Router, ServerCog, ShieldCheck, Table2, Wrench, type LucideIcon,
 } from 'lucide-react';
 import type { IdTarea } from '../datos/roles';
 
@@ -20,6 +20,9 @@ export const INFO_TAREA: Record<IdTarea, InfoTarea> = {
   preventiva: { titulo: 'Mantención preventiva de sitio', icono: RadioTower, color: '#0E7C86' },
   falla: { titulo: 'Informe de falla de carro', icono: AlertTriangle, color: '#B3261E' },
   mantenimiento: { titulo: 'Mantenimiento de generador', icono: Wrench, color: '#55636B' },
+  cpePreinstalacion: { titulo: 'Pre-instalación CPE', icono: ClipboardList, color: '#1565C0' },
+  cpeInstalacion: { titulo: 'Instalación CPE', icono: Router, color: '#1565C0' },
+  cpeFalla: { titulo: 'Reporte de falla CPE', icono: ServerCog, color: '#B3261E' },
   borradores: { titulo: 'Borradores', icono: FolderOpen, color: '#55636B' },
   archivoDocumentos: { titulo: 'Archivo de documentos', icono: FolderArchive, color: '#0E4660' },
   recuperar: { titulo: 'Recuperar informe desde Word', icono: FileUp, color: '#0E7C86' },

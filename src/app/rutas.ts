@@ -4,13 +4,14 @@
 //
 //   /                          Panel principal
 //   /informe-diario/:id        Informe Diario (id del borrador)
-//   /borradores/:tipo          Borradores (diario | mantenimiento | falla)
+//   /borradores/:tipo          Borradores (diario | mantenimiento | falla | cpe)
 //   /cierre                    Informe de Cierre semanal
 //   /presentacion-turno        Presentación del turno (láminas del turno completo)
 //   /presentacion-fin-de-semana Presentación del fin de semana (viernes a domingo)
 //   /mantenimiento/:id?        Mantenimiento de Generador (sin id = nuevo)
 //   /falla/:id?                Informe de Falla — Carro (sin id = nuevo)
 //   /mantencion-preventiva/:id? Mantención preventiva de sitio (sin id = nuevo)
+//   /cpe/:param                Informes CPE: pre-instalación, instalación o falla (param = formato nuevo o id del borrador)
 //   /checklist-camioneta       Checklist diario de la camioneta
 //   /impresion                 Impresión Rápida
 //   /mapa-sitios               Mapa con la ubicación de los carros
@@ -22,8 +23,8 @@
 //   /admin/:pestana?           Panel de administración (resumen | actividades | generadores | en-linea | usuarios | actividad | sistema)
 //   /login, /registro          Acceso (solo sin sesión)
 
-export type Vista = 'dashboard' | 'diario' | 'borradores' | 'cierre' | 'presentacion' | 'presentacion-fds' | 'mantenimiento' | 'preventiva' | 'falla-carro' | 'checklist' | 'impresion' | 'reportabilidad-gg' | 'tabla-mantenimiento' | 'baterias' | 'archivo' | 'mapa' | 'admin' | 'perfil';
-export type TipoBorradores = 'diario' | 'mantenimiento' | 'falla';
+export type Vista = 'dashboard' | 'diario' | 'borradores' | 'cierre' | 'presentacion' | 'presentacion-fds' | 'mantenimiento' | 'preventiva' | 'cpe' | 'falla-carro' | 'checklist' | 'impresion' | 'reportabilidad-gg' | 'tabla-mantenimiento' | 'baterias' | 'archivo' | 'mapa' | 'admin' | 'perfil';
+export type TipoBorradores = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
 export type PestanaAdmin = 'resumen' | 'actividades' | 'generadores' | 'en-linea' | 'usuarios' | 'actividad' | 'sistema';
 
 /** Nombre legible de cada pantalla (se muestra en "Usuarios en línea"). */
@@ -36,6 +37,7 @@ export const NOMBRE_PANTALLA: Record<Vista, string> = {
   'presentacion-fds': 'Presentación fin de semana',
   mantenimiento: 'Mantenimiento de Generador',
   preventiva: 'Mantención preventiva de sitio',
+  cpe: 'Informe CPE',
   'falla-carro': 'Informe de Falla — Carro',
   checklist: 'Checklist de Camioneta',
   impresion: 'Impresión Rápida',
@@ -57,6 +59,7 @@ const BASE: Record<Vista, string> = {
   'presentacion-fds': '/presentacion-fin-de-semana',
   mantenimiento: '/mantenimiento',
   preventiva: '/mantencion-preventiva',
+  cpe: '/cpe',
   'falla-carro': '/falla',
   checklist: '/checklist-camioneta',
   impresion: '/impresion',
@@ -92,7 +95,7 @@ export function leerRuta(pathname: string): RutaLeida {
 }
 
 export const esTipoBorradores = (v: string | null): v is TipoBorradores =>
-  v === 'diario' || v === 'mantenimiento' || v === 'falla';
+  v === 'diario' || v === 'mantenimiento' || v === 'falla' || v === 'cpe';
 
 export const esPestanaAdmin = (v: string | null): v is PestanaAdmin =>
   v === 'resumen' || v === 'actividades' || v === 'generadores' || v === 'en-linea' || v === 'usuarios' || v === 'actividad' || v === 'sistema';

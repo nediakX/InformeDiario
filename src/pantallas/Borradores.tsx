@@ -1,6 +1,6 @@
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera, Plus, Cloud, Sun, Moon, History, Download, Loader2, Wrench, AlertTriangle, FileText, FileUp, Lock } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera, Plus, Cloud, Sun, Moon, History, Download, Loader2, Wrench, AlertTriangle, FileText, FileUp, Lock, Router } from 'lucide-react';
 import SelectorDivision from '../componentes/SelectorDivision';
 import logoPsinet from "../assets/logo_psinet.png";
 import logoEdificio from "../assets/LogoEdificio.png";
@@ -10,8 +10,9 @@ import { formatDiaMes, formatFechaLarga, hoyLocalISO, nombreDiaSemana, sumarDias
 import { type SemanaTurno, DIAS_POR_TURNO, semanaDeFecha, turnosDeDivision } from '../datos/turnos';
 import { useSesion } from '../auth/sesion';
 import { esPreventiva } from '../informes/preventiva/modelo';
+import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe } from '../informes/cpe/modelo';
 
-type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla';
+type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
 
 interface BorradoresProps {
   /** Tipo de informe que se está mostrando (Diario / Mantenimiento / Falla): los tres viven en esta misma pantalla. */
@@ -41,6 +42,9 @@ interface BorradoresProps {
   onAbrirMantenimiento: (entry: BorradorOtroEntry) => void;
   onNuevaFalla: () => void;
   onAbrirFalla: (entry: BorradorOtroEntry) => void;
+  /** Informes CPE (pre-instalación, instalación y falla de CPE). Se crean desde el panel principal. */
+  borradoresCPE?: BorradorOtroEntry[];
+  onAbrirCPE?: (entry: BorradorOtroEntry) => void;
   onDeleteOtro: (id: string) => void;
   /** Abre "Importar informe desde Word" (recuperar un informe borrado). */
   onImportar: () => void;
@@ -79,6 +83,7 @@ export default function Borradores({
   tipoTab, onTipoTabChange,
   borradoresMantenimiento = [], borradoresFalla = [],
   onNuevoMantenimiento, onAbrirMantenimiento, onNuevaFalla, onAbrirFalla, onDeleteOtro, onImportar,
+  borradoresCPE = [], onAbrirCPE,
 }: BorradoresProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<FiltroBorrador>(() => leerFiltro());
@@ -243,6 +248,15 @@ export default function Borradores({
         onNuevo: onNuevaFalla,
         vacio: 'Aún no hay borradores de Falla. Se crean solos al usar "Nuevo informe" y guardar la primera foto.',
       }
+    : tipoTab === 'cpe'
+    ? {
+        titulo: 'Informes CPE',
+        icono: <Router size={16} />,
+        lista: [...borradoresCPE].sort(porGuardadoDesc),
+        onAbrir: (entry: BorradorOtroEntry) => onAbrirCPE?.(entry),
+        onNuevo: undefined,
+        vacio: 'Aún no hay informes CPE. Se crean desde el panel principal (Todas las opciones → CPE) y se guardan solos al indicar el equipo.',
+      }
     : null;
 
   // Mantenimiento: la mantención preventiva y el mantenimiento de generador son informes distintos, cada uno con su lista.
@@ -251,6 +265,8 @@ export default function Borradores({
         { clave: 'preventiva', titulo: 'Mantención preventiva', vacio: 'Aún no hay borradores de mantención preventiva.', lista: configOtro.lista.filter(e => esPreventiva(e.datos)) },
         { clave: 'generador', titulo: 'Mantenimiento de generador', vacio: 'Aún no hay borradores de mantenimiento de generador.', lista: configOtro.lista.filter(e => !esPreventiva(e.datos)) },
       ]
+    : tipoTab === 'cpe' && configOtro
+    ? FORMATOS_CPE.map(f => ({ clave: f, titulo: NOMBRE_FORMATO_CPE[f], vacio: `Aún no hay borradores de ${NOMBRE_FORMATO_CPE[f].replace(/^./, c => c.toLowerCase())}.`, lista: configOtro.lista.filter(e => formatoDe(e.datos) === f) }))
     : null;
 
   const renderEntryOtro = (entry: BorradorOtroEntry) => {
@@ -306,6 +322,7 @@ export default function Borradores({
     { key: 'diario' as const, titulo: 'Informe Diario', icono: <FileText size={15} />, count: borradores.filter(b => !esSemillaSinEditar(b)).length },
     { key: 'mantenimiento' as const, titulo: 'Mantenimiento', icono: <Wrench size={15} />, count: borradoresMantenimiento.length },
     { key: 'falla' as const, titulo: 'Falla — Carro', icono: <AlertTriangle size={15} />, count: borradoresFalla.length },
+    ...(division === 'el_salvador' || borradoresCPE.length ? [{ key: 'cpe' as const, titulo: 'CPE', icono: <Router size={15} />, count: borradoresCPE.length }] : []),
   ];
 
   return (
@@ -347,11 +364,11 @@ export default function Borradores({
               <button type="button" onClick={() => setNuevoOpen(true)} className="bg-[#0E4660] text-white px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-[#0a3549] flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <Plus size={14} /> <span className="sm:hidden">Nuevo informe</span><span className="hidden sm:inline">Nuevo informe diario</span>
               </button>
-            ) : (
-              <button type="button" onClick={configOtro?.onNuevo} className="bg-[#0E4660] text-white px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-[#0a3549] flex items-center justify-center gap-1.5 whitespace-nowrap">
+            ) : configOtro?.onNuevo ? (
+              <button type="button" onClick={configOtro.onNuevo} className="bg-[#0E4660] text-white px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-[#0a3549] flex items-center justify-center gap-1.5 whitespace-nowrap">
                 <Plus size={14} /> Nuevo informe
               </button>
-            )}
+            ) : null}
           </div>
         </div>
 

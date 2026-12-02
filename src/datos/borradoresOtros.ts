@@ -13,7 +13,7 @@ import { conEstado } from '../lib/conexion';
 // formulario completo de cada uno se guarda tal cual en la columna "datos" (JSONB), así no hace
 // falta crear ni mantener una tabla nueva cada vez que un informe agregue o cambie un campo.
 
-export type TipoInformeOtro = 'mantenimiento' | 'falla' | 'cierre' | 'checklist_camioneta';
+export type TipoInformeOtro = 'mantenimiento' | 'falla' | 'cierre' | 'checklist_camioneta' | 'cpe';
 
 export interface BorradorOtroEntry<T = Record<string, unknown>> {
   id: string;

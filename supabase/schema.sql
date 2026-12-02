@@ -272,7 +272,7 @@ for delete to authenticated using (bucket_id = 'evidencias' and public.es_usuari
 -- ---------------------------------------------------------------------------
 create table if not exists public.borradores_otros (
   id uuid primary key,
-  tipo text not null check (tipo in ('mantenimiento', 'falla', 'cierre', 'checklist_camioneta')),
+  tipo text not null check (tipo in ('mantenimiento', 'falla', 'cierre', 'checklist_camioneta', 'cpe')),
   titulo text,
   fecha date not null,
   datos jsonb not null default '{}',
@@ -283,7 +283,7 @@ create table if not exists public.borradores_otros (
 -- Tipos de informe admitidos (se actualiza en bases creadas con versiones anteriores).
 alter table public.borradores_otros drop constraint if exists borradores_otros_tipo_check;
 alter table public.borradores_otros add constraint borradores_otros_tipo_check
-  check (tipo in ('mantenimiento', 'falla', 'cierre', 'checklist_camioneta'));
+  check (tipo in ('mantenimiento', 'falla', 'cierre', 'checklist_camioneta', 'cpe'));
 
 create index if not exists borradores_otros_tipo_saved_at_idx
   on public.borradores_otros (tipo, saved_at desc);

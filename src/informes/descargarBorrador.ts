@@ -1,4 +1,4 @@
-// "Descargar" en Borradores de Mantenimiento y Falla: arma el mismo Word que el botón "Generar" de cada
+// "Descargar" en Borradores de Mantenimiento, Falla y CPE: arma el mismo Word que el botón "Generar" de cada
 // informe, con lo guardado en el borrador y sin tener que abrirlo.
 import { saveAs } from 'file-saver';
 import { registrarActividad } from '../lib/actividad';
@@ -8,6 +8,9 @@ import { armarDatosPreventiva, estadoInicialPreventiva, faltaParaWordPreventiva 
 import { generarPreventivaWord, nombreArchivoPreventiva } from './preventiva/word';
 import { datosMantenimientoDeBorrador, faltaParaWordMantenimiento, generarWordMantenimiento, nombreArchivoMantenimiento } from './mantenimiento/word';
 import { datosFallaDeBorrador, faltaParaWordFalla, generarWordFalla, nombreArchivoFalla } from './falla/word';
+import { armarDatosCPE, estadoInicialCPE, faltaParaWordCPE } from './cpe/borrador';
+import { formatoDe } from './cpe/modelo';
+import { generarWordCPE, nombreArchivoCPE } from './cpe/word';
 
 /** Error cuando al borrador le falta algo para armar el Word (el mismo aviso que da el informe). */
 const faltanDatos = (motivo: string) => Object.assign(new Error(motivo), { name: 'FaltanDatos' });
@@ -35,6 +38,13 @@ export async function descargarWordDeBorrador(entry: BorradorOtroEntry): Promise
     if (falta) throw faltanDatos(falta);
     blob = await generarWordMantenimiento(d);
     nombre = nombreArchivoMantenimiento(d);
+  } else if (entry.tipo === 'cpe') {
+    const estado = estadoInicialCPE(entry.datos, formatoDe(entry.datos), entry.division);
+    const falta = faltaParaWordCPE(estado);
+    if (falta) throw faltanDatos(falta);
+    const d = armarDatosCPE(estado);
+    blob = await generarWordCPE(d);
+    nombre = nombreArchivoCPE(d);
   } else {
     throw new Error('Este borrador no tiene un Word para descargar.');
   }

@@ -59,7 +59,9 @@ export function esErrorTransitorio(error: unknown): boolean {
   const status = Number(e.status ?? e.statusCode);
   if (status === 401 || status === 408 || status === 429 || (status >= 500 && status < 600)) return true;
   const texto = `${String(e.code ?? '')} ${String(e.name ?? '')} ${String(e.message ?? '')}`;
-  return /JWT expired|PGRST30[13]|\b57014\b|Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time-?out|Internal Server Error|upstream|too many requests|rate limit/i.test(texto);
+  // borradores_otros_tipo_check: la base todavía no admite un tipo de informe nuevo (falta correr el SQL). El
+  // borrador queda en la cola del equipo y se sube solo cuando la base lo acepte, en vez de perderse.
+  return /JWT expired|PGRST30[13]|\b57014\b|Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time-?out|Internal Server Error|upstream|too many requests|rate limit|borradores_otros_tipo_check/i.test(texto);
 }
 
 /** Error de Supabase con el código HTTP de la respuesta (para saber si fue un error pasajero del servidor). */

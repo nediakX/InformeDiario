@@ -15,6 +15,7 @@ import { usePresencia } from '../lib/presencia';
 
 import { type BorradorEntry, contarFotos, fetchBorradores, subscribeBorradores, deleteBorrador, deleteBorradores, esSemillaSinEditar, estadoBorrador, upsertBorrador } from '../datos/borradoresDiario';
 import { esPreventiva } from '../informes/preventiva/modelo';
+import { FORMATOS_CPE, type FormatoCPE } from '../informes/cpe/modelo';
 import { type BorradorOtroEntry, fetchBorradoresOtros, subscribeBorradoresOtros, deleteBorradorOtro, upsertBorradorOtro } from '../datos/borradoresOtros';
 import type { DocumentoArchivo } from '../datos/archivoDocumentos';
 import { formatFechaLarga, hoyLocalISO } from '../datos/fechas';
@@ -37,6 +38,7 @@ const InformeCierre = lazy(() => import('../informes/InformeCierre'));
 const PresentacionTurno = lazy(() => import('../informes/presentacion/PresentacionTurno'));
 const InformeMantenimiento = lazy(() => import('../informes/InformeMantenimiento'));
 const InformePreventiva = lazy(() => import('../informes/preventiva/InformePreventiva'));
+const InformeCPE = lazy(() => import('../informes/cpe/InformeCPE'));
 const MapaSitios = lazy(() => import('../pantallas/MapaSitios'));
 const InformeFallaCarro = lazy(() => import('../informes/InformeFallaCarro'));
 const ImpresionRapida = lazy(() => import('../pantallas/ImpresionRapida'));
@@ -129,6 +131,12 @@ function AppContenido() {
 
   const [fallaInstancia, setFallaInstancia] = useState(0);
 
+  // Informes CPE (pre-instalación, instalación y falla de CPE): una sola lista, el formato va en sus datos.
+  const [borradoresCPE, setBorradoresCPE] = useState<BorradorOtroEntry[]>([]);
+  const [cpeCargados, setCpeCargados] = useState(false);
+  const [cpeAAbrir, setCpeAAbrir] = useState<BorradorOtroEntry | null>(null);
+  const [cpeInstancia, setCpeInstancia] = useState(0);
+
   // Carga los borradores compartidos desde la nube y se suscribe a cambios de otros dispositivos.
   // Si otro equipo guardó el Informe Diario que está abierto aquí, sus fotos se suman al formulario.
   const recibirListaRemotaRef = useRef(diario.recibirListaRemota);
@@ -151,6 +159,12 @@ function AppContenido() {
     const aplicar = (lista: BorradorOtroEntry[]) => setBorradoresFalla(sinBorrandose(lista));
     void fetchBorradoresOtros('falla', division).then(aplicar);
     return subscribeBorradoresOtros('falla', division, aplicar);
+  }, [division]);
+
+  useEffect(() => {
+    const aplicar = (lista: BorradorOtroEntry[]) => { setBorradoresCPE(sinBorrandose(lista)); setCpeCargados(true); };
+    void fetchBorradoresOtros('cpe', division).then(aplicar);
+    return subscribeBorradoresOtros('cpe', division, aplicar);
   }, [division]);
 
   useEffect(() => {
@@ -200,6 +214,19 @@ function AppContenido() {
     setView('falla-carro', entry.id);
   };
 
+  // Informes CPE: /cpe/<formato> abre uno nuevo; /cpe/<id> continúa un borrador.
+  const goToNuevoCPE = (formato: FormatoCPE) => {
+    setCpeAAbrir(null);
+    setCpeInstancia(n => n + 1);
+    setView('cpe', formato);
+  };
+
+  const goToAbrirCPE = (entry: BorradorOtroEntry) => {
+    setCpeAAbrir(entry);
+    setCpeInstancia(n => n + 1);
+    setView('cpe', entry.id);
+  };
+
   // Borrador indicado en la URL (/mantenimiento/:id, /falla/:id). Si se entró por enlace directo o se
   // recargó la página, se busca en la lista apenas llega de la nube.
   const borradorOtroDeRuta = (lista: BorradorOtroEntry[], abierto: BorradorOtroEntry | null) => {
@@ -212,21 +239,27 @@ function AppContenido() {
 
   const fallaDeRuta = view === 'falla-carro' ? borradorOtroDeRuta(borradoresFalla, fallaAAbrir) : null;
 
+  const formatoCPENuevo = view === 'cpe' && FORMATOS_CPE.includes(ruta.param as FormatoCPE) ? (ruta.param as FormatoCPE) : null;
+  const cpeDeRuta = view === 'cpe' && !formatoCPENuevo ? borradorOtroDeRuta(borradoresCPE, cpeAAbrir) : null;
+
   // Se quita de la lista al tiro, pero el borrado en la nube espera unos segundos: así se puede deshacer.
   const handleDeleteBorradorOtro = (id: string) => {
     const mant = borradoresMantenimiento.find(b => b.id === id);
     const falla = borradoresFalla.find(b => b.id === id);
+    const cpe = borradoresCPE.find(b => b.id === id);
     borrandose.add(id);
     setBorradoresMantenimiento(prev => prev.filter(b => b.id !== id));
     setBorradoresFalla(prev => prev.filter(b => b.id !== id));
+    setBorradoresCPE(prev => prev.filter(b => b.id !== id));
     const reponer = (lista: BorradorOtroEntry[], entry: BorradorOtroEntry | undefined) =>
       entry && !lista.some(b => b.id === entry.id) ? [entry, ...lista].sort((a, b) => b.savedAt.localeCompare(a.savedAt)) : lista;
     registrarDeshacer(
-      `Se eliminó el borrador${(mant ?? falla)?.titulo ? ` «${(mant ?? falla)?.titulo}»` : ''}`,
+      `Se eliminó el borrador${(mant ?? falla ?? cpe)?.titulo ? ` «${(mant ?? falla ?? cpe)?.titulo}»` : ''}`,
       () => {
         borrandose.delete(id);
         setBorradoresMantenimiento(prev => reponer(prev, mant));
         setBorradoresFalla(prev => reponer(prev, falla));
+        setBorradoresCPE(prev => reponer(prev, cpe));
       },
       () => {
         deleteBorradorOtro(id)
@@ -576,6 +609,9 @@ function AppContenido() {
         onNuevaPreventiva={goToNuevaPreventiva}
         onNuevaFalla={goToNuevaFalla}
         onAbrirFalla={goToAbrirFalla}
+        borradoresCPE={borradoresCPE}
+        onNuevoCPE={goToNuevoCPE}
+        onAbrirCPE={goToAbrirCPE}
         onVerBorradores={tipo => setView('borradores', tipo)}
         onImportar={() => setImportadorAbierto(true)}
       />
@@ -607,6 +643,8 @@ function AppContenido() {
         onAbrirMantenimiento={goToAbrirMantenimiento}
         onNuevaFalla={goToNuevaFalla}
         onAbrirFalla={goToAbrirFalla}
+        borradoresCPE={borradoresCPE}
+        onAbrirCPE={goToAbrirCPE}
         onDeleteOtro={handleDeleteBorradorOtro}
         onImportar={() => setImportadorAbierto(true)}
       />
@@ -644,6 +682,20 @@ function AppContenido() {
 
   if (view === 'preventiva') {
     return <CargandoPantalla><InformePreventiva key={`${mantenimientoInstancia}-${mantenimientoDeRuta?.id ?? 'nuevo'}`} onBack={() => setView('dashboard')} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
+  }
+
+  if (view === 'cpe') {
+    // Un borrador por enlace directo (o al recargar) se espera hasta que llegue la lista; si no existe, al panel.
+    if (!formatoCPENuevo && !cpeDeRuta) {
+      if (cpeCargados) return <Navigate to="/" replace />;
+      return <div className="min-h-screen flex items-center justify-center gap-2 text-sm text-slate-500"><Loader2 className="animate-spin" size={18} /> Cargando…</div>;
+    }
+    return (
+      <CargandoPantalla>
+        <InformeCPE key={`${cpeInstancia}-${cpeDeRuta?.id ?? formatoCPENuevo}`} formato={formatoCPENuevo ?? 'preinstalacion'}
+          onBack={() => setView('dashboard')} borradorInicial={cpeDeRuta} anteriores={borradoresCPE} />
+      </CargandoPantalla>
+    );
   }
 
   if (view === 'falla-carro') {
