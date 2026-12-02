@@ -1,6 +1,6 @@
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { Fragment, Suspense, lazy, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChevronDown, ClipboardCheck, CloudOff, FileStack, FolderOpen, ChevronRight, Bell, FilePlus, Sun, Moon, Wrench, AlertTriangle, LayoutGrid, Pencil, Pin, Eye, Router } from 'lucide-react';
+import { CalendarCheck, ChevronDown, ClipboardCheck, FileText, ServerCog, CloudOff, FileStack, FolderOpen, ChevronRight, Bell, FilePlus, Sun, Moon, Wrench, AlertTriangle, LayoutGrid, Pencil, Pin, Eye, Router } from 'lucide-react';
 import { useSesion, nombreVisible } from '../auth/sesion';
 import { useConexion } from '../lib/conexion';
 import { registrarDeshacer } from '../lib/deshacer';
@@ -27,7 +27,7 @@ import { DETALLE_FORMATO_CPE, NOMBRE_FORMATO_CPE, formatoDe, type FormatoCPE } f
 import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
 // La vista previa del mapa trae Leaflet: se carga aparte para no demorar el panel.
 const MiniMapaSitios = lazy(() => import('./MiniMapaSitios'));
-import { PorRevisar, ResumenContrato } from './BloquesRol';
+import { PorRevisar, ResumenCPE, ResumenContrato, ResumenDocumentacion, type FilaDocumento } from './BloquesRol';
 import { DISENO_INICIO, DISENO_INICIO_ANDINA, ETIQUETA_CORTA_ROL, ETIQUETA_ROL, MAX_ACCESOS_RAPIDOS, ORDEN_COMPLETO, ROLES_INICIO, esRolInicio, rolDePersona, type BloqueInicio, type IdTarea, type Rol } from '../datos/roles';
 
 type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
@@ -390,7 +390,46 @@ export default function Dashboard({
     </section>
   );
 
+  // Documentación del turno (jefe de turno y supervisor): cada documento con su estado.
+  const enCursoTxt = (n: number, que: string) => (n ? `${n} ${que} sin finalizar` : 'Al día');
+  const mantEnCurso = borradoresGenerador.length + borradoresPreventiva.length;
+  const cpeAbiertos = borradoresCPE.filter(sinFinalizar).length;
+  const diariosAtrasados = diasQueTocan.filter(f => f < hoy).reduce((n, f) => n + turnos.filter(t => ['pendiente', 'iniciado'].includes(estadoDe(f, t))).length, 0);
+  const filasDocumentacion: FilaDocumento[] = [
+    {
+      clave: 'diarios', titulo: 'Informes diarios del turno', Icono: FileText, onClick: () => onVerBorradores('diario'),
+      detalle: `${finalizadosSemana} de ${informesQueTocan} finalizados${diariosAtrasados ? ` · ${diariosAtrasados} atrasado${diariosAtrasados === 1 ? '' : 's'}` : ''}`,
+      tono: diariosAtrasados ? 'critico' : finalizadosSemana < informesQueTocan ? 'atencion' : 'ok',
+    },
+    {
+      clave: 'checklist', titulo: 'Checklist de camioneta (hoy)', Icono: ClipboardCheck, onClick: () => onNavigate('checklist'),
+      detalle: checklistHoy.texto, tono: checklistHoy.completo ? 'ok' : 'atencion',
+    },
+    {
+      clave: 'cierre', titulo: 'Informe de cierre', Icono: CalendarCheck, onClick: () => onNavigate('cierre'),
+      detalle: `${diasConInformeDia} de ${DIAS_POR_TURNO} días de Turno Día con informe`,
+      tono: diasConInformeDia >= diasQueTocan.length ? 'ok' : 'atencion',
+    },
+    {
+      clave: 'fallas', titulo: 'Informes de falla de carro', Icono: AlertTriangle, onClick: () => onVerBorradores('falla'),
+      detalle: enCursoTxt(borradoresFallaEnCurso.length, borradoresFallaEnCurso.length === 1 ? 'informe' : 'informes'), tono: borradoresFallaEnCurso.length ? 'atencion' : 'ok',
+    },
+    {
+      clave: 'mant', titulo: 'Mantenimientos', Icono: Wrench, onClick: () => onVerBorradores('mantenimiento'),
+      detalle: enCursoTxt(mantEnCurso, mantEnCurso === 1 ? 'informe' : 'informes'), tono: mantEnCurso ? 'atencion' : 'ok',
+    },
+    ...(division === 'el_salvador' ? [{
+      clave: 'cpe', titulo: 'Informes CPE', Icono: ServerCog, onClick: () => onVerBorradores('cpe'),
+      detalle: enCursoTxt(cpeAbiertos, cpeAbiertos === 1 ? 'informe' : 'informes'), tono: cpeAbiertos ? 'atencion' as const : 'ok' as const,
+    }] : []),
+  ];
+
   const bloques: Record<BloqueInicio, ReactNode> = {
+    cpe: division === 'el_salvador' ? (
+      <ResumenCPE borradores={borradoresCPE} hoy={hoy} onAbrir={onAbrirCPE} onVerTodos={() => onVerBorradores('cpe')}
+        onFormato={f => (cpeEnCurso(f).length ? setModalCPE(f) : onNuevoCPE(f))} />
+    ) : null,
+    documentacion: <ResumenDocumentacion titulo="Documentación del turno" filas={filasDocumentacion} />,
     contrato: <ResumenContrato division={division} onVerMas={verAdmin ? () => onNavigate('admin') : undefined} />,
     revisar: (
       <PorRevisar

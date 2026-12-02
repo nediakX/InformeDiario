@@ -1,6 +1,8 @@
 // Bloques del panel principal que dependen del rol (solo muestran información; no cambian datos):
 //  - PorRevisar: informes de la semana sin finalizar y checklist del día (supervisor / jefe de turno).
 //  - ResumenContrato: cumplimiento de los últimos 30 días (administración de contrato).
+//  - ResumenCPE: informes CPE en curso y finalizados del mes (líder técnico, ingeniero especialista).
+//  - ResumenDocumentacion: cómo va cada documento del turno (jefe de turno, supervisor).
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronRight, ClipboardCheck, FileWarning, Moon, Sun } from 'lucide-react';
 import { type BorradorEntry, contarFotos, esSemillaSinEditar, estadoBorrador } from '../datos/borradoresDiario';
@@ -9,6 +11,10 @@ import { rowToEntry, type BorradorRow } from '../datos/borradoresDiario';
 import { rowToOtroEntry, type BorradorOtroRow } from '../datos/borradoresOtros';
 import { calcularEstadisticas, rangoDePeriodo, type Kpis } from '../admin/datos';
 import type { Division } from '../datos/divisiones';
+import { type BorradorOtroEntry as OtroEntry, contarFotosGenerico, estadoBorradorOtro } from '../datos/borradoresOtros';
+import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe, type FormatoCPE } from '../informes/cpe/modelo';
+import { MESES } from '../datos/fechas';
+import type { LucideIcon } from 'lucide-react';
 import { turnosDeDivision } from '../datos/turnos';
 
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -141,6 +147,93 @@ export function ResumenContrato({ division, onVerMas }: { division: Division; on
           </div>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Informes CPE: cuántos hay en curso de cada formato, los finalizados del mes y los últimos en curso. */
+export function ResumenCPE({ borradores, hoy, onFormato, onAbrir, onVerTodos }: {
+  borradores: OtroEntry[];
+  hoy: string;
+  onFormato: (f: FormatoCPE) => void;
+  onAbrir: (e: OtroEntry) => void;
+  onVerTodos: () => void;
+}) {
+  const mes = hoy.slice(0, 7);
+  const enCurso = borradores.filter(e => estadoBorradorOtro(e) !== 'finalizado').sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  const delMes = (f: FormatoCPE) => borradores.filter(e => formatoDe(e.datos) === f && estadoBorradorOtro(e) === 'finalizado' && e.fecha.startsWith(mes)).length;
+  const visibles = enCurso.slice(0, 5);
+  return (
+    <section className="dash-contrato" aria-labelledby="dash-cpe-titulo">
+      <div className="dash-gg__cabecera">
+        <h2 id="dash-cpe-titulo" className="font-display">Informes CPE</h2>
+        <button type="button" onClick={onVerTodos} className="dash-enlace dash-gg__abrir">Ver todos <ChevronRight size={14} aria-hidden="true" /></button>
+      </div>
+      <div className="dash-contrato__grilla">
+        {FORMATOS_CPE.map(f => {
+          const n = enCurso.filter(e => formatoDe(e.datos) === f).length;
+          return (
+            <button key={f} type="button" onClick={() => onFormato(f)} className={`dash-contrato__kpi dash-kpi-boton ${n ? 'dash-contrato__kpi--atencion' : 'dash-contrato__kpi--ok'}`}>
+              <span className="dash-contrato__valor">{n}</span>
+              <span className="dash-contrato__etiqueta">{NOMBRE_FORMATO_CPE[f].replace(' CPE', '')}</span>
+              <span className="dash-contrato__detalle">en curso · {delMes(f)} finalizado{delMes(f) === 1 ? '' : 's'} en {MESES[Number(mes.slice(5, 7)) - 1]}</span>
+            </button>
+          );
+        })}
+      </div>
+      {visibles.length === 0 ? (
+        <p className="dash-revisar__ok mt-2"><CheckCircle2 size={16} aria-hidden="true" /> Sin informes CPE en curso. Toca un formato para crear uno.</p>
+      ) : (
+        <ul className="dash-revisar__lista mt-2" aria-label="Informes CPE en curso">
+          {visibles.map(e => {
+            const f = contarFotosGenerico(e.datos);
+            const formato = formatoDe(e.datos);
+            return (
+              <li key={e.id}>
+                <button type="button" onClick={() => onAbrir(e)} className="dash-revisar__fila dash-revisar__fila--atencion">
+                  <ClipboardCheck size={16} aria-hidden="true" />
+                  <span className="dash-revisar__texto">
+                    <strong>{e.titulo}</strong>
+                    <span>{fechaCorta(e.fecha)}{formato === 'preinstalacion' ? ' · sin finalizar' : ` · ${f.llenas} de ${f.total} fotos`}</span>
+                  </span>
+                  <ChevronRight size={16} aria-hidden="true" className="dash-revisar__flecha" />
+                </button>
+              </li>
+            );
+          })}
+          {enCurso.length > visibles.length && (
+            <li><button type="button" className="dash-enlace" onClick={onVerTodos}>+{enCurso.length - visibles.length} más en Borradores</button></li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export interface FilaDocumento { clave: string; titulo: string; detalle: string; tono: 'ok' | 'atencion' | 'critico'; Icono: LucideIcon; onClick: () => void }
+
+/** Documentación del turno: una fila por documento con su estado (verde al día, amarillo en curso, rojo atrasado). */
+export function ResumenDocumentacion({ titulo, filas }: { titulo: string; filas: FilaDocumento[] }) {
+  const pendientes = filas.filter(f => f.tono !== 'ok').length;
+  return (
+    <section className="dash-revisar" aria-labelledby="dash-doc-titulo">
+      <div className="dash-gg__cabecera">
+        <h2 id="dash-doc-titulo" className="font-display">{titulo}</h2>
+        {pendientes > 0
+          ? <span className="dash-gg-cuenta dash-gg-cuenta--atencion"><strong>{pendientes}</strong> por revisar</span>
+          : <span className="dash-gg-cuenta"><CheckCircle2 size={13} aria-hidden="true" /> Al día</span>}
+      </div>
+      <ul className="dash-revisar__lista dash-doc__lista">
+        {filas.map(f => (
+          <li key={f.clave}>
+            <button type="button" onClick={f.onClick} className={`dash-revisar__fila dash-revisar__fila--${f.tono}`}>
+              <f.Icono size={16} aria-hidden="true" />
+              <span className="dash-revisar__texto"><strong>{f.titulo}</strong><span>{f.detalle}</span></span>
+              <ChevronRight size={16} aria-hidden="true" className="dash-revisar__flecha" />
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

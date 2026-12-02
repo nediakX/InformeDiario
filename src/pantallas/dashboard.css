@@ -664,3 +664,10 @@ html[data-tema-oscuro] .dash-previa__boton:hover { background: #4a4020; }
   .dash-grupos .dash-tarea__estado { font-size: 0.7rem; }
   .dash-grupos .dash-tarea__estado.dash-tarea__estado--ayuda { display: none; }
 }
+
+/* Filas al día (documentación del turno) y KPI que se pueden tocar (informes CPE). */
+.dash-revisar__fila--ok { border-left-color: #1e8e3e; }
+.dash-revisar__fila--ok > svg:first-child { color: var(--tx-1e6b34, #1e6b34); }
+.dash-doc__lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.dash-kpi-boton { text-align: left; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.dash-kpi-boton:hover { border-color: var(--brand-blue); background: var(--panel-2, #f4f8fb); }
