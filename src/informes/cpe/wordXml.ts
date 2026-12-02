@@ -285,7 +285,8 @@ function seccionesYBitacora(d: DatosCPE, ctx: Contexto, pg: Paginacion, numeroIn
 // Reporte de falla
 // ---------------------------------------------------------------------------------------
 
-const F_HOJA = '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="2660" w:right="360" w:bottom="680" w:left="720" w:header="1032" w:footer="458" w:gutter="0"/>';
+// Margen superior un poco mayor que el original (2660): el encabezado flotante queda con aire y no tapa el texto.
+const F_HOJA = '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="2900" w:right="360" w:bottom="680" w:left="720" w:header="1032" w:footer="458" w:gutter="0"/>';
 /** Salto a hoja nueva con el encabezado del reporte (en el original cada hoja es una sección). */
 const F_SALTO = `<w:p><w:pPr><w:pStyle w:val="TableParagraph"/><w:sectPr><w:headerReference w:type="default" r:id="rId13"/><w:footerReference w:type="default" r:id="rId14"/>${F_HOJA}<w:cols w:space="720"/></w:sectPr></w:pPr></w:p>`;
 const fVacio = (extra = '', rpr = '') => `<w:p><w:pPr><w:pStyle w:val="Textoindependiente"/>${extra}${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}</w:pPr></w:p>`;
@@ -297,7 +298,7 @@ const F_RPR_24 = '<w:sz w:val="24"/><w:szCs w:val="24"/>';
 const fVinetaProc = (t: string) =>
   `<w:p><w:pPr>${F_LISTA}<w:numPr><w:ilvl w:val="0"/><w:numId w:val="9"/></w:numPr><w:spacing w:line="235" w:lineRule="auto"/><w:jc w:val="both"/><w:rPr>${F_RPR_24}</w:rPr></w:pPr><w:r><w:rPr>${F_RPR_24}</w:rPr>${tx(t)}</w:r></w:p>`;
 const F_VACIO_PROC = `<w:p><w:pPr>${F_LISTA}<w:spacing w:line="235" w:lineRule="auto"/><w:ind w:left="720" w:firstLine="0"/><w:rPr>${F_RPR_24}</w:rPr></w:pPr></w:p>`;
-const F_RPR_CONCLUSION = '<w:rFonts w:ascii="Arial MT" w:eastAsia="Arial MT" w:hAnsi="Arial MT" w:cs="Arial MT"/><w:b w:val="0"/><w:bCs w:val="0"/><w:sz w:val="24"/><w:szCs w:val="24"/>';
+const F_RPR_CONCLUSION = '<w:rFonts w:ascii="Arial" w:eastAsia="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b w:val="0"/><w:bCs w:val="0"/><w:sz w:val="24"/><w:szCs w:val="24"/>';
 const fConclusion = (t: string) =>
   `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:spacing w:line="379" w:lineRule="exact"/><w:jc w:val="both"/><w:rPr>${F_RPR_CONCLUSION}</w:rPr></w:pPr>${t ? `<w:r><w:rPr>${F_RPR_CONCLUSION}</w:rPr>${tx(t)}</w:r>` : ''}</w:p>`;
 const F_IND_DATO = '<w:spacing w:line="244" w:lineRule="auto"/><w:ind w:right="7766"/>';
@@ -351,7 +352,7 @@ function textoFalla(d: DatosCPE): string {
 }
 
 const PAGINACION_FALLA: Paginacion = {
-  altoHoja: 11500,
+  altoHoja: 11300,
   salto: F_SALTO,
   titulo: s => s.clave === 'documentacion'
     ? `<w:p><w:pPr><w:pStyle w:val="Ttulo1"/><w:keepNext/><w:spacing w:line="379" w:lineRule="exact"/><w:rPr>${CALIBRI}</w:rPr></w:pPr><w:r><w:rPr>${CALIBRI}<w:spacing w:val="-2"/></w:rPr>${tx(s.titulo)}</w:r></w:p>`
@@ -381,8 +382,10 @@ export function cuerpoFalla(d: DatosCPE, img: Map<string, ImagenWord>): string {
 // Instalación
 // ---------------------------------------------------------------------------------------
 
-const I_HOJA_TEXTO = '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1700" w:right="360" w:bottom="940" w:left="360" w:header="223" w:footer="711" w:gutter="0"/>';
-const I_HOJA_FOTOS = '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1700" w:right="360" w:bottom="540" w:left="360" w:header="223" w:footer="313" w:gutter="0"/>';
+// Margen superior un poco mayor que el original (1700): el encabezado flotante queda con aire y no tapa el texto
+// aunque el visor dibuje la tabla del encabezado un poco más alta.
+const I_HOJA_TEXTO = '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1840" w:right="360" w:bottom="940" w:left="360" w:header="223" w:footer="711" w:gutter="0"/>';
+const I_HOJA_FOTOS = '<w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1840" w:right="360" w:bottom="540" w:left="360" w:header="223" w:footer="313" w:gutter="0"/>';
 /** Fin de la hoja de texto: el encabezado de la instalación y la numeración desde la página 2 (como el original). */
 const I_SALTO_TEXTO = `<w:p><w:pPr><w:pStyle w:val="TableParagraph"/><w:spacing w:line="251" w:lineRule="exact"/><w:sectPr><w:headerReference w:type="default" r:id="rId9"/><w:footerReference w:type="default" r:id="rId10"/>${I_HOJA_TEXTO}<w:pgNumType w:start="2"/><w:cols w:space="720"/></w:sectPr></w:pPr></w:p>`;
 const I_SALTO_FOTOS = `<w:p><w:pPr><w:pStyle w:val="TableParagraph"/><w:sectPr><w:headerReference w:type="default" r:id="rId16"/><w:footerReference w:type="default" r:id="rId17"/>${I_HOJA_FOTOS}<w:cols w:space="720"/></w:sectPr></w:pPr></w:p>`;
@@ -431,7 +434,7 @@ function textoInstalacion(d: DatosCPE): string {
 }
 
 const PAGINACION_INSTALACION: Paginacion = {
-  altoHoja: 12600,
+  altoHoja: 12460,
   salto: I_SALTO_FOTOS,
   titulo: (s, n) => iTitulo(s.titulo, n, { condensado: s.clave !== 'documentacion' }),
   espacioTitulo: I_ESPACIO_FOTOS,
