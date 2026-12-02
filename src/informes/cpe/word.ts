@@ -146,7 +146,7 @@ export async function llenarPlantillaCPE(plantilla: ArrayBuffer, d: DatosCPE, fo
   if (d.formato === 'falla' || d.formato === 'desinstalacion') {
     doc = marcar(doc, {
       FECHA_LARGA: fechaLarga(d.fecha), CREADO: nombre(d.creado), CARGO_CREADO: sinPunto(d.creado.cargo),
-      REVISADOS: revisados.map(r => `${r}.`).join(' '), EQUIPO: equipo,
+      REVISADOS: ['', ...revisados.map(r => `${r}.`)], EQUIPO: equipo,
       APROBADO: `${nombre(d.aprobado)}.`, CARGO_APROBADO: sinPunto(d.aprobado.cargo),
     });
     const desinstalacion = d.formato === 'desinstalacion';
