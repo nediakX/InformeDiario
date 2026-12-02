@@ -269,6 +269,7 @@ export default function Dashboard({
       estado={borradoresPreventiva.length ? `${borradoresPreventiva.length} borrador${borradoresPreventiva.length === 1 ? '' : 'es'}` : 'Paneles, baterías, GG, torre y consolas'} />,
     cpePreinstalacion: division === 'el_salvador' ? tareaCPE('cpePreinstalacion', 'preinstalacion') : null,
     cpeInstalacion: division === 'el_salvador' ? tareaCPE('cpeInstalacion', 'instalacion') : null,
+    cpeDesinstalacion: division === 'el_salvador' ? tareaCPE('cpeDesinstalacion', 'desinstalacion') : null,
     cpeFalla: division === 'el_salvador' ? tareaCPE('cpeFalla', 'falla') : null,
     mapa: SITIOS_MAPA[division] ? <Tarea id="mapa" onClick={() => onNavigate('mapa')}
       estado={SITIOS_MAPA[division]!.sitios.length
@@ -296,7 +297,7 @@ export default function Dashboard({
   const GRUPOS_OPCIONES: { clave: string; titulo: string; icono: ReactNode; ids: IdTarea[] }[] = [
     { clave: 'terreno', titulo: 'Registros en terreno', icono: <ClipboardCheck size={15} aria-hidden="true" />, ids: ['checklist', 'gg', 'tablaMantenimiento', 'baterias', 'impresion', 'mapa'] },
     { clave: 'informes', titulo: 'Otros informes', icono: <FileStack size={15} aria-hidden="true" />, ids: ['cierre', 'presentacion', 'presentacionFds', 'preventiva', 'falla', 'mantenimiento'] },
-    { clave: 'cpe', titulo: 'CPE (equipos en CAEX)', icono: <Router size={15} aria-hidden="true" />, ids: ['cpePreinstalacion', 'cpeInstalacion', 'cpeFalla'] },
+    { clave: 'cpe', titulo: 'CPE en equipos mineros', icono: <Router size={15} aria-hidden="true" />, ids: ['cpePreinstalacion', 'cpeInstalacion', 'cpeDesinstalacion', 'cpeFalla'] },
     { clave: 'archivo', titulo: 'Archivo', icono: <FolderOpen size={15} aria-hidden="true" />, ids: ['borradores', 'archivoDocumentos', 'recuperar', 'admin'] },
   ];
   const gruposVisibles = GRUPOS_OPCIONES.map(g => ({ ...g, visibles: g.ids.filter(coincide) })).filter(g => g.visibles.length > 0);
@@ -312,7 +313,11 @@ export default function Dashboard({
       <div className="dash-grupos mt-3">
         {gruposVisibles.map(g => (
           <section key={g.clave} className="dash-grupo" aria-labelledby={`dash-grupo-${g.clave}`}>
-            <h2 id={`dash-grupo-${g.clave}`} className="dash-grupo__titulo">{g.icono} {g.titulo}</h2>
+            <h2 id={`dash-grupo-${g.clave}`} className="dash-grupo__titulo">
+              <span className="dash-grupo__icono">{g.icono}</span>
+              <span className="dash-grupo__nombre">{g.titulo}</span>
+              <span className="dash-grupo__cuenta">{g.visibles.length}</span>
+            </h2>
             <div className="dash-grupo__lista">{g.visibles.map(id => <Fragment key={id}>{tareas[id]}</Fragment>)}</div>
           </section>
         ))}

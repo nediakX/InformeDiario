@@ -1,8 +1,10 @@
-// Informes CPE (pre-instalación, instalación y reporte de falla): formulario + Word con el formato de los
-// informes de referencia. El formulario pide solo lo que cambia de un informe a otro y lo demás sale igual
-// que el original:
-//  - Pre-instalación: equipo, fecha y la tabla de aprobación (el resto del documento es fijo del CAEX 930E5).
+// Informes CPE (pre-instalación, instalación, desinstalación y reporte de falla): formulario + Word con el
+// formato de los informes de referencia. El formulario pide solo lo que cambia de un informe a otro y lo demás
+// sale igual que el original:
+//  - Pre-instalación: tipo de equipo (uno de los 12 formatos), modelo, equipo, fecha, foto de portada y la tabla
+//    de aprobación (el resto del documento es fijo del formato).
 //  - Instalación: equipo (rollout), personal, fotos de cada etapa y la bitácora.
+//  - Desinstalación: rollout, pasos, fotos, observaciones y conclusiones.
 //  - Falla: equipo, aviso, diagnóstico, reparación, conclusión, fotos y la bitácora. La introducción, la
 //    descripción del equipo y los resultados se escriben solos con los datos (se pueden editar).
 // Los datos del equipo (serial, IMEI, nombre del SAR-HM) se completan solos desde los informes anteriores.
@@ -34,14 +36,18 @@ import { useSesion } from '../../auth/sesion';
 import { type FilaBitacora, type PersonaPrev, sinPunto } from '../preventiva/modelo';
 import { personalDelTurno } from '../preventiva/borrador';
 import {
-  type DatosCPE, type EquipoCPE, type Firmante, type FormatoCPE, type FotoCPE, type SeccionCPE, type TextosFalla,
-  DETALLE_FORMATO_CPE, EQUIPO_DEFECTO, INTRO_PROCEDIMIENTO, NOMBRE_FORMATO_CPE, UBICACIONES_SUGERIDAS,
-  bitacoraPorDefecto, casillaNueva, ejemploFalla, esCPE, formatoDe, leyendaEditable, leyendaPorDefecto, lineas,
-  normalizarInterno, textosAutomaticos,
+  type ClaveEquipoPre, type DatosCPE, type EquipoCPE, type Firmante, type FormatoCPE, type FotoCPE, type SeccionCPE, type TextosDesinstalacion, type TextosFalla,
+  DETALLE_FORMATO_CPE, EQUIPOS_PRE, EQUIPO_DEFECTO, INTRO_PROCEDIMIENTO, NOMBRE_FORMATO_CPE, TEXTOS_DESINSTALACION_DEFECTO, UBICACIONES_SUGERIDAS,
+  bitacoraPorDefecto, casillaNueva, ejemploFalla, equipoPre, esCPE, formatoDe, leyendaEditable, leyendaPorDefecto, lineas,
+  nemonicoPorDefecto, normalizarInterno, textosAutomaticos,
 } from './modelo';
 import { armarDatosCPE, completarEquipo, equiposConocidos, estadoInicialCPE, faltaParaWordCPE, fotosCargadasCPE, tituloBorradorCPE } from './borrador';
 import { fechaTexto } from './wordXml';
-import { generarWordCPE, nombreArchivoCPE } from './word';
+import { PLANTILLA_PRE, generarWordCPE, nombreArchivoCPE } from './word';
+
+/** Deja la plantilla en la caché del teléfono (el service worker la guarda al pedirla), así se genera sin señal. */
+const precargar = (url: string) => { void fetch(url).catch(() => undefined); };
+const GRUPOS_PRE = [...new Set(EQUIPOS_PRE.map(e => e.grupo))];
 
 interface Props {
   /** Formato de un informe nuevo (un borrador abierto trae el suyo). */
@@ -77,7 +83,10 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   const [inicial] = useState(() => estadoInicialCPE(borradorInicial?.datos, formatoNuevo, division));
   const formato = inicial.formato;
   const esFalla = formato === 'falla';
+  const esDesinst = formato === 'desinstalacion';
   const conFotos = formato !== 'preinstalacion';
+  /** Personal y bitácora: solo instalación y falla (la desinstalación no los lleva). */
+  const conPersonal = formato === 'instalacion' || esFalla;
 
   const [fecha, setFecha] = useState(inicial.fecha);
   const [equipo, setEquipo] = useState<EquipoCPE>(inicial.equipo);
@@ -92,6 +101,12 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   const [falla, setFalla] = useState<TextosFalla>(inicial.falla);
   const [portada, setPortada] = useState<string | null>(inicial.portada);
   const [verTipoEquipo, setVerTipoEquipo] = useState(false);
+  const [claveEquipoPre, setClaveEquipoPre] = useState<ClaveEquipoPre>(inicial.equipoPre);
+  const [modeloPre, setModeloPre] = useState(inicial.modeloPre);
+  const [desinst, setDesinst] = useState<TextosDesinstalacion>(inicial.desinstalacion);
+  const eqPre = equipoPre(claveEquipoPre);
+  useEffect(() => { if (formato === 'preinstalacion') precargar(PLANTILLA_PRE[claveEquipoPre]); }, [formato, claveEquipoPre]);
+  const elegirEquipoPre = (clave: ClaveEquipoPre) => { setClaveEquipoPre(clave); setModeloPre(equipoPre(clave).modelo); };
 
   const [generando, setGenerando] = useState(false);
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
@@ -103,8 +118,9 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   // --- Equipo: se completa con lo guardado en informes anteriores del mismo camión ---
   const conocidos = useMemo(() => equiposConocidos(anteriores.filter(a => a.id !== borradorInicial?.id)), [anteriores, borradorInicial?.id]);
   const cambiarEquipo = (patch: Partial<EquipoCPE>) => setEquipo(e => ({ ...e, ...patch }));
+  const prefijoInterno = formato === 'preinstalacion' ? (eqPre.prefijoInterno ?? '') : !equipo.sigla.trim() || equipo.sigla.trim().toUpperCase() === 'CAEX' ? 'CE' : '';
   const fijarInterno = (valor: string) => {
-    const interno = normalizarInterno(valor);
+    const interno = normalizarInterno(valor, prefijoInterno);
     setEquipo(e => completarEquipo({ ...e, interno }, conocidos.get(interno)));
   };
 
@@ -205,7 +221,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   };
 
   // --- Datos completos del informe ---
-  const estado = { formato, fecha, equipo, ubicacion, creado, revisados, aprobado, personal, secciones, bitacora, portada, falla };
+  const estado = { formato, fecha, equipo, ubicacion, creado, revisados, aprobado, personal, secciones, bitacora, portada, equipoPre: claveEquipoPre, modeloPre, falla, desinstalacion: desinst };
   const datos: DatosCPE = armarDatosCPE(estado);
   const datosRef = useRef(datos);
   useEffect(() => { datosRef.current = datos; });
@@ -242,7 +258,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         .finally(() => setGuardando(false));
     }, 900);
     return () => clearTimeout(t);
-  }, [draftId, division, fecha, equipo, ubicacion, creado, revisados, aprobado, personal, secciones, bitacora, portada, falla]);
+  }, [draftId, division, fecha, equipo, ubicacion, creado, revisados, aprobado, personal, secciones, bitacora, portada, claveEquipoPre, modeloPre, falla, desinst]);
 
   const alternarFinalizado = async () => {
     const finalizar = finalizadoEn === null;
@@ -294,7 +310,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   const leyendaCasilla = (f: FotoCPE) => [f.titulo.trim(), f.descripcion.trim() || leyendaPorDefecto(f.k, equipo.interno, falla.sitioLte)].filter(Boolean).join(' · ');
   const fotoCasilla = (s: SeccionCPE, f: FotoCPE) => {
     const elegida = seleccion?.foto === f.id;
-    const editable = leyendaEditable(s, f);
+    const editable = esDesinst || leyendaEditable(s, f);
+    const campoLeyenda = esDesinst && (f.titulo.trim() || f.k.startsWith('mano-')) ? 'titulo' : 'descripcion';
     const esDoc = f.formato === 'doc' || pareceDocumento(f.descripcion, f.titulo, s.titulo);
     return (
       <div key={f.id} className={`rounded-lg border p-2 bg-white flex gap-2 ${elegida ? 'border-[#0E4660] ring-2 ring-[#0E4660]/20' : 'border-[#DCE1E6]'}`}
@@ -324,8 +341,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         </div>
         <div className="flex-1 min-w-0 space-y-1">
           {editable ? (
-            <textarea value={f.descripcion} rows={2} onChange={e => cambiarFoto(s.id, f.id, { descripcion: e.target.value })}
-              placeholder={s.clave === 'reparacion' ? 'Ej: Instalación de fusible de 5A bornera negativa.' : 'Ej: Portafusibles sin fusible de 5A bornera negativa.'}
+            <textarea value={f[campoLeyenda]} rows={2} onChange={e => cambiarFoto(s.id, f.id, { [campoLeyenda]: e.target.value })}
+              placeholder={esDesinst ? 'Leyenda de la foto' : s.clave === 'reparacion' ? 'Ej: Instalación de fusible de 5A bornera negativa.' : 'Ej: Portafusibles sin fusible de 5A bornera negativa.'}
               aria-label="Descripción de la foto" className="w-full text-xs p-1.5 border border-[#DCE1E6] rounded resize-y" />
           ) : (
             <p className="text-xs text-[#333] leading-snug first-letter:uppercase">{leyendaCasilla(f)}</p>
@@ -373,7 +390,17 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
     </div>
   );
 
-  const resumenDatos = [equipo.interno.trim(), fecha ? ddmmaaaa(fecha) : ''].filter(Boolean).join(' · ');
+  const resumenDatos = [formato === 'preinstalacion' ? modeloPre.trim() : '', equipo.interno.trim(), fecha ? ddmmaaaa(fecha) : ''].filter(Boolean).join(' · ');
+  // Numeración de los paneles según los que lleva el formato.
+  let nPanel = 0;
+  const np = () => ++nPanel;
+  const textoDesinst = (clave: keyof TextosDesinstalacion, titulo: string, filas: number, ayuda: string) => (
+    <div>
+      <label className={claseEtiqueta} htmlFor={`cpe-d-${clave}`}>{titulo}</label>
+      <textarea id={`cpe-d-${clave}`} rows={filas} value={desinst[clave]} onChange={e => setDesinst(t => ({ ...t, [clave]: e.target.value }))} className={campo} />
+      <p className="text-[11px] text-gray-500 mt-0.5">{ayuda}</p>
+    </div>
+  );
 
   return (
     <div className="min-h-screen text-[#222] font-sans pb-20">
@@ -417,11 +444,39 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           </div>
         </div>
 
-        <Panel icono={<Truck size={18} className="panel__summary-icon" />} titulo="1. Datos del informe" resumen={resumenDatos}>
+        <Panel icono={<Truck size={18} className="panel__summary-icon" />} titulo={`${np()}. Datos del informe`} resumen={resumenDatos}>
+          {formato === 'preinstalacion' && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+              <div className="sm:col-span-2">
+                <label className={claseEtiqueta} htmlFor="cpe-tipo-pre">Tipo de equipo (formato)</label>
+                <select id="cpe-tipo-pre" value={claveEquipoPre} onChange={e => elegirEquipoPre(e.target.value as ClaveEquipoPre)} className={campo}>
+                  {GRUPOS_PRE.map(g => (
+                    <optgroup key={g} label={g}>
+                      {EQUIPOS_PRE.filter(x => x.grupo === g).map(x => <option key={x.clave} value={x.clave}>{x.nombre}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={claseEtiqueta} htmlFor="cpe-modelo-pre">Modelo (va en el título)</label>
+                <input id="cpe-modelo-pre" type="text" value={modeloPre} autoCapitalize="characters" onChange={e => setModeloPre(e.target.value)}
+                  onBlur={e => setModeloPre(e.target.value.trim().toUpperCase())} placeholder={eqPre.modelo} className={campo} />
+                {modeloPre.trim().toUpperCase() !== eqPre.modelo && (
+                  <button type="button" onClick={() => setModeloPre(eqPre.modelo)} className="text-[11px] font-bold text-[#0E4660] underline mt-0.5 inline-flex items-center gap-1"><RotateCcw size={11} /> Volver a {eqPre.modelo}</button>
+                )}
+              </div>
+              <p className="sm:col-span-3 text-[11px] text-gray-500 -mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>El formato elegido queda guardado en el teléfono para generar sin señal.</span>
+                <button type="button" onClick={() => { Object.values(PLANTILLA_PRE).forEach(precargar); showToast('Guardando los 12 formatos en el teléfono para usarlos sin señal.'); }}
+                  className="font-bold text-[#0E4660] underline">Guardar todos los formatos</button>
+              </p>
+              <p className="sm:col-span-3 text-[11px] text-gray-500 -mt-1.5">Título: <strong className="text-[#0E4660]">{eqPre.prefijo}{modeloPre.trim() || eqPre.modelo}</strong>. Si es el mismo equipo con otro modelo (ej: 930E en vez de 930E5), cambia solo el modelo.</p>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className={claseEtiqueta} htmlFor="cpe-interno">N° interno del equipo</label>
-              <input id="cpe-interno" type="text" value={equipo.interno} list="cpe-equipos" autoCapitalize="characters" placeholder="Ej: CE-140"
+              <input id="cpe-interno" type="text" value={equipo.interno} list="cpe-equipos" autoCapitalize="characters" placeholder={formato === 'preinstalacion' && !eqPre.prefijoInterno ? 'Ej: N° interno del equipo' : 'Ej: CE-140'}
                 onChange={e => cambiarEquipo({ interno: e.target.value })} onBlur={e => fijarInterno(e.target.value)} className={campo} />
               <datalist id="cpe-equipos">{[...conocidos.keys()].map(k => <option key={k} value={k} />)}</datalist>
             </div>
@@ -462,8 +517,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
               <img src={portada || PLACEHOLDER} alt="" onClick={() => { if (portada) setFotoAmpliada({ src: portada, titulo: 'Foto de la portada' }); }}
                 className={`w-[110px] h-[80px] flex-none object-cover rounded bg-[#eef1f2] ${portada ? 'cursor-zoom-in' : ''}`} />
               <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="text-xs font-bold text-[#0E4660]">Foto del camión para la portada</p>
-                <p className="text-[11px] text-gray-500 leading-snug">{portada ? 'Reemplaza la foto del formato.' : 'Opcional: sin foto, la portada lleva la del formato original (CAEX 140).'}</p>
+                <p className="text-xs font-bold text-[#0E4660]">Foto del equipo para la portada</p>
+                <p className="text-[11px] text-gray-500 leading-snug">{portada ? 'Va bajo el título y el N° interno.' : 'Opcional: sin foto, la portada lleva solo el título y el N° interno.'}</p>
                 <input type="file" accept="image/*" capture="environment" id="cpe-portada-cam" className="hidden" onChange={async e => { const file = e.target.files?.[0]; if (file) setPortada(await fileToDataUrl(file)); e.target.value = ''; }} />
                 <input type="file" accept="image/*" id="cpe-portada-gal" className="hidden" onChange={async e => { const file = e.target.files?.[0]; if (file) setPortada(await fileToDataUrl(file)); e.target.value = ''; }} />
                 <div className="flex gap-1.5 flex-wrap">
@@ -476,14 +531,37 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           )}
           {formato === 'preinstalacion' && (
             <p className="text-xs text-gray-600 mt-3 bg-[#f4f8fb] border border-[#dbe6ee] rounded-md p-2.5">
-              El resto del documento (dispositivos, diagramas, ubicación de componentes, punto eléctrico, datasheets y la hoja de aprobación del cliente) es el del formato CAEX 930E5 y sale igual que el original. La tabla de aprobación va sin firmas, para firmarla al imprimir.
+              El resto del documento (dispositivos, diagramas, ubicación de componentes, punto eléctrico, datasheets y la hoja de aprobación del cliente) es el del formato {eqPre.nombre} y sale igual que el original. La tabla de aprobación va sin firmas, para firmarla al imprimir.
             </p>
           )}
         </Panel>
 
         {conFotos && (
-          <Panel icono={<ClipboardList size={18} className="panel__summary-icon" />} titulo="2. Equipo CPE" resumen={[equipo.nombre, equipo.serial].filter(Boolean).join(' · ')}>
+          <Panel icono={<ClipboardList size={18} className="panel__summary-icon" />} titulo={`${np()}. ${esDesinst ? 'Rollout CPE' : 'Equipo CPE'}`} resumen={[equipo.nombre, equipo.serial].filter(Boolean).join(' · ')}>
             {conocidos.has(equipo.interno) && <p className="text-[11px] text-[#1e6b34] font-bold mb-2">Datos completados con el último informe de {equipo.interno}.</p>}
+            {esDesinst ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {([
+                  ['sigla', 'Equipo (sigla)', 'Ej: CAEX', 'characters'],
+                  ['cpe', 'CPE', 'Ej: CPE_91', 'characters'],
+                  ['enclosure', 'Enclosure', 'Ej: 254460369', 'numeric'],
+                  ['nombre', 'Nombre del Sar-H', 'Ej: CDLO-RJI-SARHm-091', 'characters'],
+                  ['nemonico', 'Nemónico RJI', nemonicoPorDefecto(equipo.sigla || 'CAEX', equipo.interno) || 'Ej: RJICAEX366', 'characters'],
+                  ['serial', 'Número de serie', 'Ej: NS254263394', 'characters'],
+                  ['ip', 'IP', 'Ej: 10.55.160.88', 'decimal'],
+                  ['imei', 'IMEI', 'Ej: 359074062934387', 'numeric'],
+                  ['imsi', 'IMSI nuevo rollo', 'Ej: 999990100000496', 'numeric'],
+                ] as const).map(([k, etiqueta, ejemplo, modo]) => (
+                  <div key={k}>
+                    <label className={claseEtiqueta} htmlFor={`cpe-r-${k}`}>{etiqueta}</label>
+                    <input id={`cpe-r-${k}`} type="text" value={equipo[k]} placeholder={ejemplo}
+                      {...(modo === 'characters' ? { autoCapitalize: 'characters' } : { inputMode: modo })}
+                      onChange={e => cambiarEquipo({ [k]: e.target.value })} className={campo} />
+                  </div>
+                ))}
+                <p className="col-span-2 sm:col-span-3 text-[11px] text-gray-500 -mt-1">La placa es el N° interno. Si dejas el nemónico vacío va “{nemonicoPorDefecto(equipo.sigla || 'CAEX', equipo.interno) || 'RJI + sigla + número'}”.</p>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {formato === 'instalacion' && (
                 <div>
@@ -500,6 +578,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
                 <input id="cpe-imei" type="text" inputMode="numeric" value={equipo.imei} onChange={e => cambiarEquipo({ imei: e.target.value })} placeholder="Ej: 359074062936374" className={campo} />
               </div>
             </div>
+            )}
             {formato === 'instalacion' && (verTipoEquipo ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
                 {(['tipo', 'marca', 'modelo'] as const).map(k => (
@@ -518,8 +597,21 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           </Panel>
         )}
 
+        {esDesinst && (
+          <Panel icono={<FileText size={18} className="panel__summary-icon" />} titulo={`${np()}. Textos del informe`} resumen={lineas(desinst.conclusiones).length ? 'Con conclusiones' : 'Faltan las conclusiones'}>
+            <p className="text-[11px] text-gray-500 mb-3">La introducción y el alcance se escriben solos con el equipo y la ubicación. Una viñeta por línea.</p>
+            <div className="space-y-3">
+              {textoDesinst('pasosEnclosure', 'Desinstalación de soporte barandal enclosure', 3, 'Pasos y herramienta usada.')}
+              {textoDesinst('pasosAntena', 'Desinstalación del soporte de antena', 3, 'Pasos y herramienta usada.')}
+              {textoDesinst('observaciones', 'Observaciones', 2, 'Una viñeta por línea (vacío: no sale la sección).')}
+              {textoDesinst('conclusiones', 'Conclusiones', 4, 'Un párrafo por línea.')}
+            </div>
+            <button type="button" onClick={() => setDesinst(TEXTOS_DESINSTALACION_DEFECTO)} className={`${btnSec} mt-3`}><RotateCcw size={13} /> Volver a los textos del formato</button>
+          </Panel>
+        )}
+
         {esFalla && (
-          <Panel icono={<FileText size={18} className="panel__summary-icon" />} titulo="3. Textos del informe" resumen={lineas(falla.conclusion).length ? 'Con conclusión' : 'Falta la conclusión'}>
+          <Panel icono={<FileText size={18} className="panel__summary-icon" />} titulo={`${np()}. Textos del informe`} resumen={lineas(falla.conclusion).length ? 'Con conclusión' : 'Falta la conclusión'}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <div>
                 <label className={claseEtiqueta} htmlFor="cpe-aviso">Notificado por</label>
@@ -560,8 +652,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           </Panel>
         )}
 
-        {conFotos && (
-          <Panel icono={<Users size={18} className="panel__summary-icon" />} titulo={`${esFalla ? 4 : 3}. Personal`}
+        {conPersonal && (
+          <Panel icono={<Users size={18} className="panel__summary-icon" />} titulo={`${np()}. Personal`}
             resumen={`${personal.length} en turno · ${personal.filter(p => p.ejecutante).length} ejecutaron`}>
             <p className="text-xs text-gray-500 mb-2">Marca <strong>Ejecutó</strong> a quienes hicieron {esFalla ? 'la reparación' : 'la instalación'}{formato === 'instalacion' ? ' (salen en “Personal Ejecutante”)' : ''}.</p>
             <div className="space-y-1.5">
@@ -587,7 +679,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         )}
 
         {conFotos && (
-          <Panel icono={<Camera size={18} className="panel__summary-icon" />} titulo={`${esFalla ? 5 : 4}. Fotos`} resumen={`${fotosListas}/${totalFotos}`}>
+          <Panel icono={<Camera size={18} className="panel__summary-icon" />} titulo={`${np()}. Fotos`} resumen={`${fotosListas}/${totalFotos}`}>
             <p className="text-xs text-gray-500 mb-3">Toca una casilla y toma la foto, elígela de la galería o pégala con Ctrl+V (pasa sola a la siguiente vacía). Las casillas sin foto no salen en el Word.</p>
             <div className="space-y-3">
               {secciones.map(s => {
@@ -608,7 +700,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                           {s.fotos.map(f => fotoCasilla(s, f))}
                         </div>
-                        <button type="button" onClick={() => cambiarSeccion(s.id, x => ({ ...x, fotos: [...x.fotos, casillaNueva(x.clave === 'documentacion' ? 'doc' : x.clave === 'validacion' ? 'consola' : 'par')] }))} className={btnSec}>
+                        <button type="button" onClick={() => cambiarSeccion(s.id, x => ({ ...x, fotos: [...x.fotos, casillaNueva(x.clave === 'documentacion' ? 'doc' : x.clave === 'validacion' ? 'consola' : x.clave === 'alcance' ? 'libre' : 'par')] }))} className={btnSec}>
                           <Plus size={13} /> Agregar foto
                         </button>
                       </div>
@@ -620,8 +712,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           </Panel>
         )}
 
-        {conFotos && (
-          <Panel icono={<Clock size={18} className="panel__summary-icon" />} titulo={`${esFalla ? 6 : 5}. Bitácora`} resumen={filasBitacora.map(f => `${f.inicio}–${f.termino}`).join(' · ')}>
+        {conPersonal && (
+          <Panel icono={<Clock size={18} className="panel__summary-icon" />} titulo={`${np()}. Bitácora`} resumen={filasBitacora.map(f => `${f.inicio}–${f.termino}`).join(' · ')}>
             <div className="space-y-3">
               {filasBitacora.map((f, i) => (
                 <div key={f.id} className="rounded-lg border border-[#DCE1E6] bg-white p-2.5 space-y-2">
@@ -663,7 +755,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           </Panel>
         )}
 
-        <Panel icono={<PenLine size={18} className="panel__summary-icon" />} titulo={`${conFotos ? (esFalla ? 7 : 6) : 2}. ${formato === 'preinstalacion' ? 'Aprobación' : 'Revisión y aprobación'}`} abierto={false}
+        <Panel icono={<PenLine size={18} className="panel__summary-icon" />} titulo={`${np()}. ${formato === 'preinstalacion' ? 'Aprobación' : 'Revisión y aprobación'}`} abierto={false}
           resumen={[...revisados.map(r => sinPunto(r.nombre)), sinPunto(aprobado.nombre)].filter(Boolean).join(' · ')}>
           <p className="text-xs text-gray-500 mb-2">Como en el informe de referencia. Cámbialos solo si otra persona revisa o aprueba.</p>
           <p className={claseEtiqueta}>Revisado por</p>

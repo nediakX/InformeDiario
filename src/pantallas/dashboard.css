@@ -392,20 +392,6 @@ html[data-tema-oscuro] .dash-previa__boton:hover { background: #4a4020; }
   .dash-previa__texto { min-width: 0; flex-basis: calc(100% - 30px); }
 }
 
-/* Todas las opciones en estilo de app (cuadrícula de íconos, como Facebook o Instagram) */
-.dash-grupos .dash-grupo__lista { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px 4px; }
-.dash-grupos .dash-tarea {
-  flex-direction: column; justify-content: flex-start; text-align: center; gap: 8px;
-  padding: 12px 6px; background: transparent; border: 1px solid transparent; border-radius: 14px;
-}
-.dash-grupos .dash-tarea:hover { background: var(--panel-2, #f0f6fb); border-color: transparent; }
-.dash-grupos .dash-tarea__icono { width: 56px; height: 56px; border-radius: 16px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
-.dash-grupos .dash-tarea__icono svg { width: 26px; height: 26px; }
-.dash-grupos .dash-tarea__texto { justify-items: center; gap: 2px; }
-.dash-grupos .dash-tarea__titulo { justify-content: center; font-size: 0.8rem; line-height: 1.2; }
-.dash-grupos .dash-tarea__estado { font-size: 0.68rem; line-height: 1.25; }
-.dash-grupos .dash-tarea__flecha { display: none; }
-
 /* --- Pulido responsive --------------------------------------------------------------------- */
 /* Informe de hoy: las tarjetas de Día y Noche van lado a lado solo si caben holgadas; si no, una
    sobre otra (así no se aprietan los textos entre 900 y 1100 px). */
@@ -419,8 +405,6 @@ html[data-tema-oscuro] .dash-previa__boton:hover { background: #4a4020; }
   .dash-rol__lateral > .dash-gg-mini > .dash-gg-mini__boton { height: 100%; align-content: start; }
 }
 
-/* Cuadrícula de íconos de Todas las opciones: títulos alineados arriba en cada fila. */
-.dash-grupos .dash-tarea__texto { align-content: start; }
 
 /* --- Celulares muy angostos (hasta 340 px, por ejemplo un plegable cerrado) ----------------------- */
 @media (max-width: 340px) {
@@ -629,4 +613,54 @@ html[data-tema-oscuro] .dash-previa__boton:hover { background: #4a4020; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dash-bat-carro { transition: none; }
+}
+
+/* --- Todas las opciones: cada grupo es una tarjeta a todo el ancho con sus accesos en una grilla pareja ---
+   (íconos a la izquierda, nombre y estado en dos líneas como máximo, todas las casillas del mismo alto). */
+.dash-grupos { grid-template-columns: 1fr; gap: 14px; }
+.dash-grupos .dash-grupo {
+  gap: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+}
+.dash-grupos .dash-grupo__titulo {
+  gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2, #f4f8fb);
+  font-size: 0.76rem; letter-spacing: 0.05em;
+}
+.dash-grupo__icono {
+  display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px;
+  background: var(--panel); border: 1px solid var(--line); color: var(--brand-text);
+}
+.dash-grupo__nombre { flex: 1; min-width: 0; }
+.dash-grupo__cuenta {
+  flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; text-align: center;
+  font-size: 0.7rem; letter-spacing: 0; background: var(--panel); border: 1px solid var(--line); color: var(--text-soft);
+}
+.dash-grupos .dash-grupo__lista {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; padding: 12px;
+}
+.dash-grupos .dash-tarea {
+  align-items: center; gap: 12px; min-height: 72px; padding: 10px 12px; border-radius: 11px;
+  background: var(--panel); border: 1px solid var(--line);
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dash-grupos .dash-tarea:hover { border-color: var(--brand-blue); background: var(--panel-2, #f4f8fb); box-shadow: 0 2px 8px rgba(14, 70, 96, 0.08); }
+.dash-grupos .dash-tarea__icono { width: 42px; height: 42px; border-radius: 11px; }
+.dash-grupos .dash-tarea__icono svg { width: 21px; height: 21px; }
+.dash-grupos .dash-tarea__texto { align-content: center; gap: 3px; }
+.dash-grupos .dash-tarea__titulo { font-size: 0.88rem; line-height: 1.25; }
+.dash-grupos .dash-tarea__estado {
+  font-size: 0.74rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dash-grupos .dash-tarea__flecha { width: 16px; height: 16px; }
+
+/* Celular: dos columnas compactas (ícono arriba, nombre abajo) para ver todo sin tanto desplazamiento. */
+@media (max-width: 560px) {
+  .dash-grupos { gap: 12px; }
+  .dash-grupos .dash-grupo__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+  .dash-grupos .dash-tarea { flex-direction: column; align-items: flex-start; gap: 8px; min-height: 96px; padding: 10px; }
+  .dash-grupos .dash-tarea__icono { width: 36px; height: 36px; border-radius: 10px; }
+  .dash-grupos .dash-tarea__icono svg { width: 18px; height: 18px; }
+  .dash-grupos .dash-tarea__titulo { font-size: 0.82rem; }
+  .dash-grupos .dash-tarea__flecha { display: none; }
+  .dash-grupos .dash-tarea__estado { font-size: 0.7rem; }
+  .dash-grupos .dash-tarea__estado.dash-tarea__estado--ayuda { display: none; }
 }

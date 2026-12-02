@@ -1,39 +1,100 @@
-// CPE (equipo de comunicaciones SAR-HM en camiones CAEX): datos de los 3 informes y sus valores por defecto.
-// Cada formato sigue su Word de referencia (mismas secciones, leyendas y orden de fotos):
-//  - Pre-instalación: "GOP-LTE-R-IPC-DSAL-17_INFORME_DE_PRE-INSTALACION_FORMATO_CAEX_930E5_CE-140"
+// CPE (equipo de comunicaciones SAR-HM en equipos mineros): datos de los 4 informes y sus valores por defecto.
+// Cada formato sigue su informe de referencia (mismas secciones, leyendas y orden de fotos):
+//  - Pre-instalación: un formato por tipo de equipo ("GOP-LTE-R-…_INFORME_DE_PRE-INSTALACION_…", 12 equipos).
 //  - Instalación:     "Reporte_de_Instalacion_CPE_en_CE-140"
+//  - Desinstalación:  "Reporte_Desintalacion_CPE_CE_366" (llegó en PDF)
 //  - Reporte de falla: "Reporte_de_Falla_CPE_CE-140_20-11-2026"
 import { uid } from '../../lib/fotos';
 import type { FilaBitacora, PersonaPrev } from '../preventiva/modelo';
 
-export type FormatoCPE = 'preinstalacion' | 'instalacion' | 'falla';
-export const FORMATOS_CPE: FormatoCPE[] = ['preinstalacion', 'instalacion', 'falla'];
+export type FormatoCPE = 'preinstalacion' | 'instalacion' | 'desinstalacion' | 'falla';
+export const FORMATOS_CPE: FormatoCPE[] = ['preinstalacion', 'instalacion', 'desinstalacion', 'falla'];
 
 export const NOMBRE_FORMATO_CPE: Record<FormatoCPE, string> = {
   preinstalacion: 'Pre-instalación CPE',
   instalacion: 'Instalación CPE',
+  desinstalacion: 'Desinstalación CPE',
   falla: 'Reporte de falla CPE',
 };
 export const DETALLE_FORMATO_CPE: Record<FormatoCPE, string> = {
-  preinstalacion: 'Formato CAEX 930E5: solo equipo, fecha y aprobaciones',
+  preinstalacion: 'Formato según el tipo de equipo (12 equipos)',
   instalacion: 'Rollout, personal, fotos de la instalación y bitácora',
+  desinstalacion: 'Rollout, documentación y fotos del retiro',
   falla: 'Diagnóstico, reparación, fotos y bitácora',
 };
 
-/** Datos del equipo (tabla "Rollout" de la instalación y encabezado del reporte de falla). */
-export interface EquipoCPE {
-  /** N° interno del camión (ej: CE-140). */
-  interno: string;
-  /** Nombre del equipo SAR-HM (ej: Sar Hm 120). */
+// ---------------------------------------------------------------------------------------
+// Pre-instalación: un formato por tipo de equipo
+// ---------------------------------------------------------------------------------------
+
+export type ClaveEquipoPre =
+  | 'caex830e' | 'caex930e' | 'cat777f' | 'hd785' | 'd375a' | 'd475a'
+  | 'wa600' | 'we1850' | 'pc800se' | 'pala5500' | 'wd834k' | 'wd600';
+
+export interface EquipoPre {
+  clave: ClaveEquipoPre;
+  grupo: string;
+  /** Nombre en la lista del formulario. */
   nombre: string;
-  /** Enclosure-serial (ej: NS214962802). */
+  /** Inicio del título del formato (va antes del modelo). */
+  prefijo: string;
+  /** Modelo que trae el formato (se puede cambiar: mismo tipo de equipo, otro modelo). */
+  modelo: string;
+  /** Código del documento (GOP-LTE-R-…), para el nombre del archivo. */
+  codigo: string;
+  /** Prefijo del N° interno cuando se escribe solo el número (CE-140). */
+  prefijoInterno?: string;
+}
+
+const P_EN = 'REGISTRO INFORME DE PRE-INSTALACION DE CPE EN ';
+const P_FORMATO = 'REGISTRO INFORME DE PRE-INSTALACION FORMATO ';
+export const EQUIPOS_PRE: EquipoPre[] = [
+  { clave: 'caex830e', grupo: 'CAEX', nombre: 'CAEX 830E', prefijo: P_FORMATO, modelo: 'CAEX 830E', codigo: 'IPC-DSAL-16', prefijoInterno: 'CE' },
+  { clave: 'caex930e', grupo: 'CAEX', nombre: 'CAEX 930E', prefijo: P_EN, modelo: 'CAEX 930E5', codigo: 'IPC-DSAL-17', prefijoInterno: 'CE' },
+  { clave: 'cat777f', grupo: 'CAEX', nombre: 'CAEX CAT-777F', prefijo: P_FORMATO, modelo: 'CAEX CAT-777F', codigo: 'IPC-DSAL-18', prefijoInterno: 'CE' },
+  { clave: 'hd785', grupo: 'Aljibe', nombre: 'Aljibe HD785', prefijo: 'REGISTRO INFORME DE PRE-INSTALACIÓN DE CPE EN ', modelo: 'ALJIBE HD785', codigo: 'IPCA-DSAL-13' },
+  { clave: 'd375a', grupo: 'Bulldozer', nombre: 'Bulldozer D375A', prefijo: P_EN, modelo: 'BULLDOZER D375A', codigo: 'IPB-DSAL-14' },
+  { clave: 'd475a', grupo: 'Bulldozer', nombre: 'Bulldozer D475A', prefijo: P_EN, modelo: 'BULLDOZER D475A', codigo: 'IPB-DSAL-15' },
+  { clave: 'wa600', grupo: 'Cargador frontal', nombre: 'Cargador frontal de apoyo WA600', prefijo: P_EN, modelo: 'CARGADOR FRONTAL DE APOYO WA600', codigo: 'CFA-DSAL-19' },
+  { clave: 'we1850', grupo: 'Cargador frontal', nombre: 'Cargador frontal WE1850-E', prefijo: P_FORMATO, modelo: 'CARGADOR FRONTAL WE1850-E', codigo: 'CFA-DSAL-20' },
+  { clave: 'pc800se', grupo: 'Excavadora', nombre: 'Excavadora PC-800SE', prefijo: P_EN, modelo: 'PC-800SE', codigo: 'IPPC-DSAL-22' },
+  { clave: 'pala5500', grupo: 'Pala', nombre: 'Pala 5500-7000', prefijo: P_EN, modelo: 'PALA 5500-7000', codigo: 'IPP-DSAL-21' },
+  { clave: 'wd834k', grupo: 'Wheeldozer', nombre: 'Wheeldozer CAT 834K', prefijo: P_EN, modelo: 'WHEELDOZER CAT834K', codigo: 'IPW-DSAL-23' },
+  { clave: 'wd600', grupo: 'Wheeldozer', nombre: 'Wheeldozer WD600', prefijo: P_EN, modelo: 'WHEELDOZER WD600', codigo: 'IPW-DSAL-24' },
+];
+export const EQUIPO_PRE_DEFECTO: ClaveEquipoPre = 'caex930e';
+export const equipoPre = (clave: string | undefined): EquipoPre =>
+  EQUIPOS_PRE.find(e => e.clave === clave) ?? EQUIPOS_PRE.find(e => e.clave === EQUIPO_PRE_DEFECTO)!;
+
+/** Datos del equipo (tablas "Rollout" de la instalación y la desinstalación, y encabezado del reporte de falla). */
+export interface EquipoCPE {
+  /** N° interno del equipo (ej: CE-140). */
+  interno: string;
+  /** Nombre del equipo SAR-HM (ej: Sar Hm 120, CDLO-RJI-SARHm-091). */
+  nombre: string;
+  /** Enclosure-serial / número de serie (ej: NS214962802). */
   serial: string;
   imei: string;
   tipo: string;
   marca: string;
   modelo: string;
+  /** Sigla del tipo de equipo en el rollout de la desinstalación (ej: CAEX). */
+  sigla: string;
+  /** Rollout de la desinstalación: CPE (ej: CPE_91), enclosure (ej: 254460369), nemónico, IP e IMSI. */
+  cpe: string;
+  enclosure: string;
+  nemonico: string;
+  ip: string;
+  imsi: string;
 }
-export const EQUIPO_DEFECTO: EquipoCPE = { interno: '', nombre: '', serial: '', imei: '', tipo: 'Camión de extracción', marca: 'Komatsu', modelo: '930E5' };
+export const EQUIPO_DEFECTO: EquipoCPE = {
+  interno: '', nombre: '', serial: '', imei: '', tipo: 'Camión de extracción', marca: 'Komatsu', modelo: '930E5',
+  sigla: 'CAEX', cpe: '', enclosure: '', nemonico: '', ip: '', imsi: '',
+};
+
+/** Nemónico del rollout cuando no se escribe uno: "RJI" + sigla + número (ej: RJICAEX366). */
+export const nemonicoPorDefecto = (sigla: string, interno: string) =>
+  interno.trim() ? `RJI${sigla.trim().toUpperCase()}${(/(\d+)\s*$/.exec(interno.trim())?.[1]) ?? ''}` : '';
 
 export interface Firmante { nombre: string; cargo: string }
 
@@ -44,8 +105,9 @@ export interface Firmante { nombre: string; cargo: string }
  *  - grande: sola a lo ancho (vista general del equipo, con título y descripción).
  *  - sola: sola (en la falla, centrada y chica; en la instalación, a lo ancho).
  *  - consola: captura o foto sola a lo ancho (ping, consola, luces LED).
+ *  - libre: foto suelta centrada, sin tabla ni leyenda (equipo en el "Alcance" de la desinstalación).
  */
-export type FormatoFotoCPE = 'par' | 'doc' | 'grande' | 'sola' | 'consola';
+export type FormatoFotoCPE = 'par' | 'doc' | 'grande' | 'sola' | 'consola' | 'libre';
 
 export interface FotoCPE {
   id: string;
@@ -103,17 +165,36 @@ export interface DatosCPE {
   secciones: SeccionCPE[];
   /** null = la bitácora por defecto (se arma con el equipo); se guarda apenas se edita. */
   bitacora: FilaBitacora[] | null;
-  /** Pre-instalación: foto del camión para la portada (sin foto va la del formato original). */
+  /** Pre-instalación: foto del equipo bajo el título de la portada (opcional). */
   portada: string | null;
+  /** Pre-instalación: formato según el tipo de equipo y el modelo que va en el título. */
+  equipoPre: ClaveEquipoPre;
+  modeloPre: string;
   falla: TextosFalla;
+  desinstalacion: TextosDesinstalacion;
 }
+
+/** Textos de la desinstalación (una viñeta o párrafo por línea). */
+export interface TextosDesinstalacion {
+  pasosEnclosure: string;
+  pasosAntena: string;
+  observaciones: string;
+  conclusiones: string;
+}
+export const INTRO_DESINSTALACION = 'El presente informe describe el procedimiento ejecutado para la desinstalación del sistema CPE en equipos mineros de la flota. Se detallan las etapas de trabajo, herramientas utilizadas, medidas de seguridad aplicadas y acciones finales de cierre, conforme al procedimiento corporativo GOP-LTE-P-SE-08 y los estándares de PSINet.';
+export const TEXTOS_DESINSTALACION_DEFECTO: TextosDesinstalacion = {
+  pasosEnclosure: ['Aislación y bloqueo del equipo según procedimiento.', 'Retiro de soporte ubicado en barandal izquierdo de cabina.', 'Herramienta: llave chicharra N°13 para pernos U 5/16”.'].join('\n'),
+  pasosAntena: ['Retiro de antena MIMO instalada en barandal.', 'Herramienta: llave punta corona N°11.', 'Desmontaje de pernos U ¼” x 1 ½.'].join('\n'),
+  observaciones: ['No se reportaron novedades en la ejecución.', 'Se cumplieron los estándares de seguridad y control establecidos.'].join('\n'),
+  conclusiones: 'El procedimiento de desinstalación del sistema CPE en la flota minera se ejecutó satisfactoriamente, cumpliendo con los lineamientos técnicos y normativos de la Gerencia de Operaciones. El área quedó en condiciones de operación normal y con registro de orden y limpieza finalizado.',
+};
 
 export const esCPE = (datos: unknown): boolean =>
   !!datos && typeof datos === 'object' && (datos as Record<string, unknown>).clase === 'cpe';
 
 export const formatoDe = (datos: unknown): FormatoCPE => {
   const f = (datos as Partial<DatosCPE> | null)?.formato;
-  return f === 'instalacion' || f === 'falla' ? f : 'preinstalacion';
+  return f === 'instalacion' || f === 'desinstalacion' || f === 'falla' ? f : 'preinstalacion';
 };
 
 // ---------------------------------------------------------------------------------------
@@ -131,6 +212,10 @@ export const FIRMAS_DEFECTO: Record<FormatoCPE, { revisados: Firmante[]; aprobad
     revisados: [{ nombre: 'Juan Morata', cargo: 'Ingeniero Especialista' }, { nombre: 'Juan Saavedra', cargo: 'Jefe de Turno' }],
     aprobado: { nombre: 'Cesar Orellana', cargo: 'Administrador de Contrato' },
   },
+  desinstalacion: {
+    revisados: [{ nombre: 'Juan Morata', cargo: 'Ingeniero Especialista' }, { nombre: 'Juan Saavedra', cargo: 'Jefe de Turno' }],
+    aprobado: { nombre: 'Cesar Orellana', cargo: 'Adm. de Contrato' },
+  },
   falla: {
     revisados: [{ nombre: 'Juan Saavedra', cargo: 'Jefe de Turno' }, { nombre: 'Juan Morata', cargo: 'Ingeniero Especialista' }],
     aprobado: { nombre: 'Cesar Orellana', cargo: 'ADC' },
@@ -143,11 +228,12 @@ export const UBICACIONES_SUGERIDAS = ['Truckshop', 'La Negra'];
 // Equipo: placa y número
 // ---------------------------------------------------------------------------------------
 
-/** "ce 140" / "CE140" / "140" → "CE-140". */
-export function normalizarInterno(t: string): string {
+/** "ce 140" / "CE140" / "140" → "CE-140". Con otro prefijo (o ninguno) solo se pasa a mayúsculas. */
+export function normalizarInterno(t: string, prefijo = 'CE'): string {
   const limpio = t.trim().toUpperCase().replace(/\s+/g, ' ');
-  const m = /^(?:CE)?[\s-]*(\d{1,4})$/.exec(limpio);
-  return m ? `CE-${m[1]}` : limpio;
+  if (!prefijo) return limpio;
+  const m = new RegExp(`^(?:${prefijo})?[\\s-]*(\\d{1,4})$`).exec(limpio);
+  return m ? `${prefijo}-${m[1]}` : limpio;
 }
 /** Número del camión ("CE-140" → "140"). */
 export const numeroCaex = (interno: string) => /(\d+)\s*$/.exec(interno.trim())?.[1] ?? interno.trim();
@@ -197,6 +283,23 @@ export function seccionesPorDefecto(formato: FormatoCPE): SeccionCPE[] {
       seccion('led', 'Verificación estado de luces led en Sar Hm', [c('led', 'consola', 'Descripción: Led Status de Sar Hm, GNS, SIM 1 y Nivel RSSI')]),
       seccion('configuracion', 'Configuración en el Sar Hm', [
         c('estatus1', 'par', 'Verificación de estatus SAR-HM.'), c('estatus2', 'par', 'Verificación de estatus SAR-HM.'),
+      ]),
+    ];
+  }
+  if (formato === 'desinstalacion') {
+    return [
+      seccion('alcance', 'Alcance', [c('vista', 'libre', 'Vista del equipo')]),
+      seccion('documentacion', 'Documentación', [
+        c('art1', 'doc', '', 'ART de actividad realizada.'),
+        c('art2', 'doc', '', 'ART de actividad realizada.'),
+        c('entorno', 'doc', 'Verificación de condición del Entorno de trabajo.'),
+        c('bloqueo-registro', 'doc', 'Registro de personal de bloqueo de equipo.'),
+      ]),
+      seccion('enclosure', 'Desinstalación de soporte Barandal Enclosure', [c('bloqueo', 'par', 'Bloqueo de CAEX'), c('enclosure', 'par', 'Enclosure a Desconectar')]),
+      seccion('antena', 'Desinstalación del soporte de antena', [
+        c('sim', 'par', 'Enclosure y datos de SIM y seriales. (Equipo reutilizado)'),
+        c('antena', 'par', 'Desinstalación de Antena Mimo'),
+        c('barandas', 'grande', 'Barandas libres de Enclosure y antena MIMO'),
       ]),
     ];
   }

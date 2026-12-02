@@ -12,7 +12,8 @@ const raiz = fileURLToPath(new URL('.', import.meta.url))
 /**
  * Modo sin conexión: genera /sw.js (a partir de pwa/sw.js) con la lista de todos los archivos de la
  * app, para que el service worker los guarde en el dispositivo. Los archivos muy grandes (el lector
- * de documentos con OpenCV, ~15 MB) no se descargan por adelantado: se guardan la primera vez que se usan.
+ * de documentos con OpenCV, ~15 MB) y los formatos de pre-instalación CPE no se descargan por adelantado: se
+ * guardan la primera vez que se usan.
  */
 function serviceWorker(): Plugin {
   const LIMITE_BYTES = 3 * 1024 * 1024
@@ -28,7 +29,9 @@ function serviceWorker(): Plugin {
         const contenido = salida.type === 'chunk' ? salida.code : salida.source
         const tamano = typeof contenido === 'string' ? Buffer.byteLength(contenido) : contenido.byteLength
         hash.update(nombre).update(contenido)
-        if (tamano <= LIMITE_BYTES) archivos.add('/' + nombre)
+        // Los 12 formatos de pre-instalación CPE (~24 MB) no van a todos los teléfonos: se guardan al elegir el
+        // equipo en el formulario (o con "Guardar los formatos para usar sin señal").
+        if (tamano <= LIMITE_BYTES && !/(^|\/)cpe_pre_/.test(nombre)) archivos.add('/' + nombre)
       }
       const publico = join(raiz, 'public')
       const recorrer = (dir: string) => {

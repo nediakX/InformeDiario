@@ -1,7 +1,7 @@
 // Nombre, ícono y color de cada acceso del inicio (los usan el panel y el editor de accesos rápidos).
 import {
   AlertTriangle, BatteryCharging, CalendarDays, ClipboardCheck, ClipboardList, FileStack, FileUp, FolderArchive, FolderOpen, Fuel, Map as MapIcon, Presentation,
-  Printer, RadioTower, Router, ServerCog, ShieldCheck, Table2, Wrench, type LucideIcon,
+  PackageMinus, Printer, RadioTower, Router, ServerCog, ShieldCheck, Table2, Wrench, type LucideIcon,
 } from 'lucide-react';
 import type { IdTarea } from '../datos/roles';
 
@@ -22,6 +22,7 @@ export const INFO_TAREA: Record<IdTarea, InfoTarea> = {
   mantenimiento: { titulo: 'Mantenimiento de generador', icono: Wrench, color: '#55636B' },
   cpePreinstalacion: { titulo: 'Pre-instalación CPE', icono: ClipboardList, color: '#1565C0' },
   cpeInstalacion: { titulo: 'Instalación CPE', icono: Router, color: '#1565C0' },
+  cpeDesinstalacion: { titulo: 'Desinstalación CPE', icono: PackageMinus, color: '#55636B' },
   cpeFalla: { titulo: 'Reporte de falla CPE', icono: ServerCog, color: '#B3261E' },
   borradores: { titulo: 'Borradores', icono: FolderOpen, color: '#55636B' },
   archivoDocumentos: { titulo: 'Archivo de documentos', icono: FolderArchive, color: '#0E4660' },

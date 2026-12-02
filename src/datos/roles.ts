@@ -72,7 +72,7 @@ export type BloqueInicio = 'contrato' | 'revisar' | 'turno' | 'turnoMini' | 'hoy
 export const IDS_TAREA = [
   'checklist', 'gg', 'tablaMantenimiento', 'baterias', 'impresion', 'mapa',
   'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'falla', 'mantenimiento',
-  'cpePreinstalacion', 'cpeInstalacion', 'cpeFalla',
+  'cpePreinstalacion', 'cpeInstalacion', 'cpeDesinstalacion', 'cpeFalla',
   'borradores', 'archivoDocumentos', 'recuperar', 'admin',
 ] as const;
 export type IdTarea = (typeof IDS_TAREA)[number];

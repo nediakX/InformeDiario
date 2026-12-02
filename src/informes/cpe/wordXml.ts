@@ -8,7 +8,7 @@ import { encajar, escaparXml, personalDeFila, type ImagenWord } from '../prevent
 import { type FilaBitacora, type PersonaPrev, sinPunto } from '../preventiva/modelo';
 import {
   type DatosCPE, type FotoCPE, type FormatoFotoCPE, type SeccionCPE,
-  INTRO_PROCEDIMIENTO, PROCEDIMIENTO_INSTALACION, bitacoraPorDefecto, leyendaPorDefecto, lineas, placaCaex, textosAutomaticos,
+  INTRO_DESINSTALACION, INTRO_PROCEDIMIENTO, PROCEDIMIENTO_INSTALACION, bitacoraPorDefecto, nemonicoPorDefecto, leyendaPorDefecto, lineas, placaCaex, textosAutomaticos,
 } from './modelo';
 
 export const tx = (t: string) => `<w:t xml:space="preserve">${escaparXml(t)}</w:t>`;
@@ -52,7 +52,7 @@ const celda = (ancho: number, contenido: string, o: { span?: number; centrada?: 
 const parrafoFoto = (dib: string) => `<w:p><w:pPr><w:pStyle w:val="TableParagraph"/><w:keepNext/><w:jc w:val="center"/></w:pPr>${dib}</w:p>`;
 const VACIO_CELDA = '<w:p><w:pPr><w:pStyle w:val="TableParagraph"/><w:keepNext/></w:pPr></w:p>';
 
-type Estilo = 'falla' | 'instalacion';
+type Estilo = 'falla' | 'instalacion' | 'desinstalacion';
 interface Caja { ind: number; ancho: number; fila: number; w: number; h: number; leyenda: number }
 
 // Medidas de cada tipo de casilla (twips para filas y anchos, EMU para la foto), tomadas de los originales.
@@ -63,6 +63,16 @@ const CAJAS: Record<Estilo, Record<FormatoFotoCPE, Caja>> = {
     grande: { ind: 365, ancho: 10439, fila: 8248, w: 6300000, h: 4950000, leyenda: 715 },
     sola: { ind: 2747, ancho: 4960, fila: 4253, w: 2900000, h: 2550000, leyenda: 652 },
     consola: { ind: 624, ancho: 9921, fila: 5458, w: 6000000, h: 3300000, leyenda: 652 },
+    libre: { ind: 365, ancho: 10439, fila: 8248, w: 6300000, h: 4950000, leyenda: 715 },
+  },
+  // Desinstalación (PDF CE 366): cuatro documentos por hoja y la foto final centrada, más chica.
+  desinstalacion: {
+    doc: { ind: 264, ancho: 4960, fila: 4700, w: 2850000, h: 2850000, leyenda: 420 },
+    par: { ind: 264, ancho: 4960, fila: 4700, w: 2850000, h: 2850000, leyenda: 420 },
+    grande: { ind: 2080, ancho: 7000, fila: 5400, w: 4300000, h: 3300000, leyenda: 420 },
+    sola: { ind: 2747, ancho: 4960, fila: 4700, w: 2850000, h: 2850000, leyenda: 420 },
+    consola: { ind: 624, ancho: 9921, fila: 5458, w: 6000000, h: 3300000, leyenda: 420 },
+    libre: { ind: 2080, ancho: 7000, fila: 5400, w: 4300000, h: 3300000, leyenda: 420 },
   },
   instalacion: {
     doc: { ind: 370, ancho: 5396, fila: 5103, w: 3100000, h: 3050000, leyenda: 455 },
@@ -70,6 +80,7 @@ const CAJAS: Record<Estilo, Record<FormatoFotoCPE, Caja>> = {
     grande: { ind: 370, ancho: 10792, fila: 7882, w: 6400000, h: 4800000, leyenda: 506 },
     sola: { ind: 370, ancho: 10792, fila: 4651, w: 6400000, h: 2800000, leyenda: 453 },
     consola: { ind: 370, ancho: 10792, fila: 6576, w: 6400000, h: 3950000, leyenda: 455 },
+    libre: { ind: 370, ancho: 10792, fila: 7882, w: 6400000, h: 4800000, leyenda: 506 },
   },
 };
 const EMU_POR_TWIP = 635;
@@ -83,6 +94,7 @@ const CALIBRI = '<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>';
 
 function leyendaFalla(f: FotoCPE, desc: string): string {
   const titulo = f.titulo.trim();
+  if (f.formato === 'libre') return '';
   if (f.formato === 'doc') {
     const t = titulo ? pLeyenda('<w:spacing w:before="82"/>', `${ARIAL}<w:b/>`, run(`${ARIAL}<w:b/><w:w w:val="80"/>`, titulo)) : '';
     const d = desc ? pLeyenda('<w:spacing w:before="107"/>', CALIBRI, run(`${CALIBRI}<w:b/>`, 'Descripción') + run(CALIBRI, `: ${desc}`)) : '';
@@ -123,7 +135,7 @@ interface Contexto {
   desc: (f: FotoCPE) => string;
 }
 
-const leyendaDe = (ctx: Contexto, f: FotoCPE) => (ctx.estilo === 'falla' ? leyendaFalla(f, ctx.desc(f)) : leyendaInstalacion(f, ctx.desc(f)));
+const leyendaDe = (ctx: Contexto, f: FotoCPE) => (ctx.estilo === 'instalacion' ? leyendaInstalacion(f, ctx.desc(f)) : leyendaFalla(f, ctx.desc(f)));
 const textoLeyenda = (ctx: Contexto, f: FotoCPE) => `${f.titulo.trim()}|${ctx.desc(f)}`;
 
 /** Alto aproximado (twips) de la leyenda en una celda de `ancho` twips (~100 twips por letra: letra condensada). */
@@ -198,6 +210,7 @@ function bloquesDeFotos(ctx: Contexto, fotos: FotoCPE[]): Bloque[] {
 
 const BITACORA: Record<Estilo, { ind: number; anchos: number[]; color: string; fondo: string; fila: number; numActividad: number; numPersonal: number; porLinea: number }> = {
   falla: { ind: 735, anchos: [1797, 3345, 1350, 3665], color: '545454', fondo: '9CC2E0', fila: 1742, numActividad: 2, numPersonal: 4, porLinea: 34 },
+  desinstalacion: { ind: 735, anchos: [1797, 3345, 1350, 3665], color: '545454', fondo: '9CC2E0', fila: 1742, numActividad: 2, numPersonal: 4, porLinea: 34 },
   instalacion: { ind: 370, anchos: [1414, 5103, 1276, 2997], color: '575757', fondo: '9CC2E3', fila: 1881, numActividad: 4, numPersonal: 3, porLinea: 52 },
 };
 
@@ -454,4 +467,77 @@ export function cuerpoInstalacion(d: DatosCPE, img: Map<string, ImagenWord>): st
   const bitacora = d.bitacora ?? bitacoraPorDefecto('instalacion', d.equipo.interno);
   // Los títulos siguen la numeración del Word (1-4 en la hoja de texto).
   return textoInstalacion(d) + I_SALTO_TEXTO + seccionesYBitacora(d, ctx, PAGINACION_INSTALACION, 5, bitacora, personal) + '<w:p/>';
+}
+
+// ---------------------------------------------------------------------------------------
+// Desinstalación
+// ---------------------------------------------------------------------------------------
+// Misma plantilla que la falla (portada y encabezado); el cuerpo sigue el PDF de referencia (CE 366): títulos
+// Calibri con línea inferior, texto Arial justificado, viñetas con guion y la tabla del rollout a lo ancho.
+
+const D_SALTO = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+const D_CALIBRI_B = (sz: number) => `${CALIBRI}<w:b/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
+const D_ARIAL = (sz: number) => `<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/>`;
+const dTitulo = (t: string) =>
+  `<w:p><w:pPr><w:keepNext/><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="120" w:after="240"/><w:ind w:left="300" w:right="300"/><w:rPr>${D_CALIBRI_B(28)}</w:rPr></w:pPr>${run(D_CALIBRI_B(28), t)}</w:p>`;
+const dSubtitulo = (t: string) =>
+  `<w:p><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="120"/><w:rPr>${CALIBRI}<w:sz w:val="24"/></w:rPr></w:pPr>${run(`${CALIBRI}<w:sz w:val="24"/>`, t)}</w:p>`;
+const dTexto = (t: string, after = 160) =>
+  `<w:p><w:pPr><w:spacing w:after="${after}"/><w:jc w:val="both"/><w:rPr>${D_ARIAL(20)}</w:rPr></w:pPr>${t ? run(D_ARIAL(20), t) : ''}</w:p>`;
+const dVineta = (t: string, calibri: boolean) => {
+  const rpr = calibri ? `${CALIBRI}<w:sz w:val="22"/><w:szCs w:val="22"/>` : D_ARIAL(20);
+  return `<w:p><w:pPr><w:spacing w:after="0"/><w:ind w:left="${calibri ? 300 : 0}"/><w:rPr>${rpr}</w:rPr></w:pPr>${run(rpr, `- ${t.replace(/^[-–•]\s*/, '')}`)}</w:p>`;
+};
+const D_VACIO = '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>';
+
+function rolloutDesinstalacion(d: DatosCPE): string {
+  const e = d.equipo;
+  const anchos = [900, 900, 900, 1080, 1520, 1180, 1220, 1080, 1260, 1120];
+  const cab = ['EQUIPO', 'PLACA', 'CPE', 'Enclosure', 'Nombre del Sar-H', 'Nemónico RJI', 'Numero de Serie', 'IP', 'IMEI', 'IMSI Nuevo Rollo'];
+  const valores = [e.sigla, e.interno, e.cpe, e.enclosure, e.nombre, e.nemonico.trim() || nemonicoPorDefecto(e.sigla, e.interno), e.serial, e.ip, e.imei, e.imsi].map(v => v.trim());
+  const rpr = (b: boolean) => `${CALIBRI}${b ? '<w:b/>' : ''}<w:sz w:val="14"/><w:szCs w:val="14"/>`;
+  const p = (t: string, b: boolean) => `<w:p><w:pPr><w:spacing w:after="0"/><w:jc w:val="center"/><w:rPr>${rpr(b)}</w:rPr></w:pPr>${t ? run(rpr(b), t) : ''}</w:p>`;
+  const filaCab = fila(300, cab.map((t, i) => celda(anchos[i], p(t, true), { fondo: 'FCE4D6', centrada: true })).join(''), true);
+  const filaDatos = fila(300, valores.map((t, i) => celda(anchos[i], p(t, false), { fondo: i === 5 ? '92D050' : 'EDEDED', centrada: true })).join(''));
+  return tabla(0, anchos, filaCab + filaDatos, 'BFBFBF');
+}
+
+/** Cuerpo del informe de desinstalación (todo lo que va después de la portada). */
+export function cuerpoDesinstalacion(d: DatosCPE, img: Map<string, ImagenWord>): string {
+  docPrId = 2000;
+  const ctx: Contexto = { estilo: 'desinstalacion', img, desc: f => f.descripcion.trim() };
+  const t = d.desinstalacion;
+  const seccion = (clave: string) => d.secciones.find(s => s.clave === clave && s.activa);
+  const fotosDe = (clave: string) => (seccion(clave)?.fotos ?? []).filter(f => f.photo && img.has(f.photo));
+  const tablas = (fotos: FotoCPE[]) => bloquesDeFotos(ctx, fotos).map(b => b.xml).join(D_VACIO);
+  const p: string[] = [];
+  const n = { v: 1 };
+  const num = () => n.v++;
+
+  p.push('<w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:br w:type="textWrapping" w:clear="all"/></w:r></w:p>');
+  p.push(dTitulo(`${num()} Introducción`), dTexto(INTRO_DESINSTALACION, 360));
+  p.push(dTitulo(`${num()} Alcance`), dTexto('La desinstalación se realizó en los siguientes equipos:', 0),
+    dTexto(`-${d.equipo.sigla.trim() || 'CAEX'} – ${d.equipo.interno.trim()}`),
+    dTexto(`El trabajo se llevó a cabo en áreas autorizadas: ${d.ubicacion.trim()}`, 240));
+  for (const f of fotosDe('alcance')) {
+    const caja = CAJAS.desinstalacion.libre;
+    p.push(`<w:p><w:pPr><w:spacing w:before="240" w:after="0"/><w:jc w:val="center"/></w:pPr>${dibujo(img.get(f.photo!)!, caja.w, caja.h)}</w:p>`);
+  }
+  const docs = fotosDe('documentacion');
+  if (docs.length) p.push(D_SALTO, dTitulo(`${num()}  Documentación.`), tablas(docs));
+
+  const proc = num();
+  p.push(D_SALTO, dTitulo(`${proc} Procedimiento de Desinstalación`), dSubtitulo(`${proc}.1 Rollout CPE`), rolloutDesinstalacion(d), D_VACIO);
+  p.push(dSubtitulo(`${proc}.2 ${seccion('enclosure')?.titulo ?? 'Desinstalación de soporte Barandal Enclosure'}`), ...lineas(t.pasosEnclosure).map(x => dVineta(x, true)), D_VACIO);
+  const enclosure = fotosDe('enclosure');
+  if (enclosure.length) p.push(D_VACIO, tablas(enclosure));
+  const antena = fotosDe('antena');
+  p.push(D_SALTO, dSubtitulo(`${proc}.3 ${seccion('antena')?.titulo ?? 'Desinstalación del soporte de antena'}`), ...lineas(t.pasosAntena).map(x => dVineta(x, false)), D_VACIO);
+  if (antena.length) p.push(D_VACIO, tablas(antena));
+
+  p.push(D_SALTO);
+  const obs = lineas(t.observaciones);
+  if (obs.length) p.push(dTitulo(`${num()}. Observaciones`), ...obs.map(x => dVineta(x, false)), D_VACIO, D_VACIO);
+  p.push(dTitulo(`${num()}. Conclusiones`), ...lineas(t.conclusiones).map(x => dTexto(x)));
+  return p.join('') + '<w:p/>';
 }
