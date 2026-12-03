@@ -243,8 +243,10 @@ export const contarFotos = (entry: BorradorEntry) => {
   let total = bloques.reduce((n, b) => n + b.photos.length, 0);
   let llenas = bloques.reduce((n, b) => n + b.photos.filter(Boolean).length, 0);
   // Reportabilidad y registro de mantenimiento de GG sin foto: el Word lleva la imagen automática en la primera
-  // casilla (el formulario la muestra), así que cuenta como cargada. Solo el primer bloque de cada uno, como en el formulario.
-  if (tieneReportabilidadGG(entry.division)) {
+  // casilla (el formulario la muestra), así que cuenta como cargada. Solo el primer bloque de cada uno, como en el
+  // formulario, y solo si el informe ya tiene alguna foto (un informe sin tocar sigue "Sin fotos" y no se sube).
+  const conFotos = llenas > 0 || (entry.turno === 'noche' && [...entry.vertivCarroPhotos, ...entry.vertivItemPhotos].some(Boolean));
+  if (conFotos && tieneReportabilidadGG(entry.division)) {
     for (const es of [esReportabilidadGG, esRegistroGG]) {
       const b = bloques.find(x => es(x.title));
       if (b && b.photos.length > 0 && !b.photos.some(Boolean)) llenas += 1;
