@@ -7,7 +7,7 @@ import type { Perfil } from '../auth/sesion';
 import { nombreVisible } from '../auth/sesion';
 import type { Division } from './divisiones';
 import { rolDePersona, type Rol } from './roles';
-import { fechaDelTurno } from './turnos';
+import { fechaDelTurno, letraDeFecha, semanaDeFecha } from './turnos';
 import { sumarDias } from './fechas';
 
 export const ROLES_EDITAN_ANTERIORES: Rol[] = ['supervisor', 'jefe', 'contrato'];
@@ -44,3 +44,31 @@ export const puedeEditarDiario = (b: { fecha: string; turno: 'dia' | 'noche' }, 
 export const MOTIVO_FECHA = 'Solo puedes crear o mover informes a la fecha del turno en curso. Para otra fecha, pídeselo al supervisor o al jefe de turno.';
 
 export const MOTIVO_SOLO_LECTURA = 'Solo el supervisor, el jefe de turno o un administrador pueden modificar informes de otro turno o de días anteriores.';
+
+// ---------------------------------------------------------------------------------------
+// Informes CPE
+// ---------------------------------------------------------------------------------------
+// Los hacen los encargados: líder técnico, jefe de turno y supervisor, y solo los de su propio turno (A o B, según
+// la fecha del informe). Los administradores de la app, cualquiera. El resto los puede ver y descargar.
+
+export const ROLES_CPE: Rol[] = ['lider_tecnico', 'jefe', 'supervisor'];
+
+export function esEncargadoCPE(perfil: Perfil | null, esAdmin: boolean, division: Division): boolean {
+  if (esAdmin) return true;
+  if (!perfil) return false;
+  return ROLES_CPE.includes(rolDePersona(perfil, nombreVisible(perfil), division).rol);
+}
+
+/** Puede crear, modificar, finalizar o eliminar este informe CPE. */
+export function puedeEditarCPE(entry: { fecha: string }, encargado: boolean, esAdmin: boolean, ahora: Date = new Date()): boolean {
+  if (esAdmin) return true;
+  return encargado && letraDeFecha(entry.fecha) === letraDeFecha(fechaDelTurno('dia', ahora));
+}
+
+/** Fechas que un encargado (no administrador) puede poner en un informe CPE: las de la semana de su turno en curso. */
+export const fechasCPE = (ahora: Date = new Date()) => {
+  const s = semanaDeFecha(fechaDelTurno('dia', ahora));
+  return { min: s.inicio, max: s.fin };
+};
+
+export const MOTIVO_CPE = 'Los informes CPE solo los modifica el líder técnico, el jefe de turno o el supervisor de ese turno (o un administrador).';

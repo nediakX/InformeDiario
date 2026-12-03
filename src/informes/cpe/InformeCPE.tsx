@@ -14,6 +14,7 @@ import { saveAs } from 'file-saver';
 import {
   ArrowLeft, Camera, Check, ChevronDown, ClipboardList, Copy, FileText, Image as ImageIcon, Loader2, PenLine, Plus,
   RefreshCw, RotateCcw, Save, ScanLine, Trash2, Truck, Users, X, CheckCircle2, Clock, Wand2,
+  Lock,
 } from 'lucide-react';
 import logoPsinet from '../../assets/logo_psinet.png';
 import logoEdificio from '../../assets/LogoEdificio.png';
@@ -34,6 +35,7 @@ import { letraDeFecha } from '../../datos/turnos';
 import { configDivision } from '../../datos/divisiones';
 import { TRABAJADORES } from '../../datos/trabajadores';
 import { useSesion } from '../../auth/sesion';
+import { MOTIVO_CPE, esEncargadoCPE, fechasCPE, puedeEditarCPE } from '../../datos/permisosInforme';
 import { type FilaBitacora, type PersonaPrev, sinPunto } from '../preventiva/modelo';
 import { personalDelTurno } from '../preventiva/borrador';
 import {
@@ -81,8 +83,10 @@ function Panel({ icono, titulo, resumen, abierto = true, children }: { icono: Re
 const ddmmaaaa = (iso: string) => { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; };
 
 export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInicial = null, anteriores = [] }: Props) {
-  const { division } = useSesion();
+  const { division, perfil, esAdmin } = useSesion();
   const cfg = configDivision(division);
+  const encargado = esEncargadoCPE(perfil, esAdmin, division);
+  const rangoFechas = esAdmin ? null : fechasCPE();
   const [inicial] = useState(() => estadoInicialCPE(borradorInicial?.datos, formatoNuevo, division));
   const formato = inicial.formato;
   const esFalla = formato === 'falla';
@@ -92,6 +96,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   const conPersonal = formato === 'instalacion' || esFalla;
 
   const [fecha, setFecha] = useState(inicial.fecha);
+  // Solo lectura: no es encargado (líder técnico, jefe de turno, supervisor o admin) o el informe es de otro turno.
+  const soloLectura = !puedeEditarCPE({ fecha: borradorInicial?.fecha ?? fecha }, encargado, esAdmin);
   const [equipo, setEquipo] = useState<EquipoCPE>(inicial.equipo);
   const [ubicacion, setUbicacion] = useState(inicial.ubicacion);
   const [creado, setCreado] = useState<Firmante>(inicial.creado);
@@ -188,6 +194,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   useEffect(() => {
     if (!seleccion) return;
     const alPegar = (e: ClipboardEvent) => {
+      if (soloLectura) return;
       const item = Array.from(e.clipboardData?.items ?? []).find(i => i.type.startsWith('image/'));
       const file = item?.getAsFile();
       if (!file) return;
@@ -256,6 +263,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   useEffect(() => {
     if (primeraVezRef.current) { primeraVezRef.current = false; return; }
     if (pausarRef.current) { pausarRef.current = false; return; }
+    if (soloLectura) return;
     const d = datosRef.current;
     if (!d.equipo.interno.trim() && !d.portada && !d.secciones.some(s => s.fotos.some(f => f.photo)) && !enNubeRef.current) return;
     const t = setTimeout(() => {
@@ -275,9 +283,10 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         .finally(() => setGuardando(false));
     }, 900);
     return () => clearTimeout(t);
-  }, [draftId, division, fecha, equipo, ubicacion, creado, revisados, aprobado, personal, secciones, bitacora, portada, claveEquipoPre, modeloPre, falla, desinst]);
+  }, [soloLectura, draftId, division, fecha, equipo, ubicacion, creado, revisados, aprobado, personal, secciones, bitacora, portada, claveEquipoPre, modeloPre, falla, desinst]);
 
   const alternarFinalizado = async () => {
+    if (soloLectura) { showToast(MOTIVO_CPE, true); return; }
     const finalizar = finalizadoEn === null;
     try {
       const en = await marcarFinalizado('borradores_otros', draftId, finalizar);
@@ -289,6 +298,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   };
 
   const borrarBorrador = () => {
+    if (soloLectura) { showToast(MOTIVO_CPE, true); return; }
     const idPrevio = draftId;
     const habia = enNubeRef.current;
     const guardadoPrevio = guardadoEn;
@@ -440,7 +450,9 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <button type="button" onClick={onBack} className={btnSec}><ArrowLeft size={14} /> Volver al menú</button>
           <div className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
-            {guardando ? (
+            {soloLectura ? (
+              <span className="inline-flex items-center gap-1 font-bold px-2.5 py-1 rounded-md bg-[#fff4d6] text-[#7a5600]"><Lock size={12} /> Solo lectura</span>
+            ) : guardando ? (
               <span className="inline-flex items-center gap-1 font-bold text-[#0E4660]"><Loader2 size={12} className="animate-spin" /> Guardando…</span>
             ) : guardadoEn ? (
               <>
@@ -461,6 +473,17 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           </div>
         </div>
 
+        {soloLectura && (
+          <div role="status" className="panel p-4 border-l-4 border-[#d39b00] flex items-start gap-3">
+            <Lock size={18} className="text-[#9a6c00] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-sm">
+              <p className="font-bold text-[#0E4660]">Solo lectura</p>
+              <p className="text-gray-600 text-xs mt-0.5">{MOTIVO_CPE} Puedes revisarlo y generar el Word.</p>
+            </div>
+          </div>
+        )}
+
+        <fieldset disabled={soloLectura} className={`space-y-4 min-w-0 border-0 p-0 m-0${soloLectura ? ' solo-lectura' : ''}`}>
         <Panel icono={<Truck size={18} className="panel__summary-icon" />} titulo={`${np()}. Datos del informe`} resumen={resumenDatos}>
           {formato === 'preinstalacion' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
@@ -500,7 +523,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
             </div>
             <div>
               <label className={claseEtiqueta} htmlFor="cpe-fecha">Fecha</label>
-              <input id="cpe-fecha" type="date" value={fecha} onChange={e => setFecha(e.target.value)} className={campo} />
+              <input id="cpe-fecha" type="date" value={fecha} min={rangoFechas?.min} max={rangoFechas?.max}
+                onChange={e => { if (!rangoFechas || (e.target.value >= rangoFechas.min && e.target.value <= rangoFechas.max)) setFecha(e.target.value); else showToast('La fecha debe ser de la semana de tu turno.', true); }} className={campo} />
             </div>
             <div>
               <label className={claseEtiqueta} htmlFor="cpe-creado">Creado por</label>
@@ -793,6 +817,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
           {firmante(aprobado, setAprobado, 'Aprobado por')}
         </Panel>
 
+        </fieldset>
+
         <div className="action-zone">
           <button type="button" onClick={() => void generar()} disabled={generando}
             className="btn-primary-field w-full text-white py-3.5 px-6 font-bold text-base rounded-md disabled:!bg-[#9fb3bd] disabled:cursor-not-allowed flex items-center justify-center gap-2">
@@ -809,6 +835,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         finalizadoAMano={Boolean(finalizadoEn)}
         enNube={Boolean(guardadoEn)}
         onAlternarFinalizado={() => void alternarFinalizado()}
+        soloLectura={soloLectura}
       />
 
       {toast && (

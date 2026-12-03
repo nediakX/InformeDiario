@@ -13,6 +13,8 @@ interface Props {
   /** El informe ya está guardado en la nube; sin eso no se puede finalizar. */
   enNube: boolean;
   onAlternarFinalizado: () => void;
+  /** Informe en solo lectura: solo se puede exportar. */
+  soloLectura?: boolean;
 }
 
 /**
@@ -20,7 +22,7 @@ interface Props {
  * Va abajo a la derecha, encima del botón de subir (BotonSubir). Se abre con un toque.
  */
 export default function BotonAccionesInforme({
-  onExportar, exportando, finalizado, finalizadoAMano, enNube, onAlternarFinalizado,
+  onExportar, exportando, finalizado, finalizadoAMano, enNube, onAlternarFinalizado, soloLectura = false,
 }: Props) {
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -63,7 +65,7 @@ export default function BotonAccionesInforme({
             {exportando ? 'Generando Word…' : 'Exportar Word'}
           </button>
 
-          {finalizado ? (
+          {soloLectura ? null : finalizado ? (
             finalizadoAMano && (
               <button
                 type="button"

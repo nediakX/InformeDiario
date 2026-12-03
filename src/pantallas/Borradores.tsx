@@ -9,7 +9,7 @@ import { type BorradorOtroEntry, contarFotosGenerico, estadoBorradorOtro } from 
 import { formatDiaMes, formatFechaLarga, hoyLocalISO, nombreDiaSemana, sumarDias } from '../datos/fechas';
 import { type SemanaTurno, DIAS_POR_TURNO, semanaDeFecha, turnosDeDivision } from '../datos/turnos';
 import { useSesion } from '../auth/sesion';
-import { MOTIVO_SOLO_LECTURA, editaInformesAnteriores, puedeEditarDiario } from '../datos/permisosInforme';
+import { MOTIVO_CPE, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, esEncargadoCPE, puedeEditarCPE, puedeEditarDiario } from '../datos/permisosInforme';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe } from '../informes/cpe/modelo';
 
@@ -289,6 +289,8 @@ export default function Borradores({
     const estado = ESTADOS[estadoBorradorOtro(entry)];
     const fotos = contarFotosGenerico(entry.datos);
     const descargando = descargandoId === entry.id;
+    // CPE: solo el líder técnico, jefe de turno o supervisor de ese turno (o un admin) lo modifica o elimina.
+    const bloqueado = entry.tipo === 'cpe' && !puedeEditarCPE(entry, esEncargadoCPE(perfil, esAdmin, division), esAdmin);
     return (
       <div key={entry.id} className="panel p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex-1 min-w-0">
@@ -317,10 +319,12 @@ export default function Borradores({
               {descargando ? 'Generando…' : 'Descargar'}
             </button>
           )}
-          <button type="button" onClick={() => configOtro?.onAbrir(entry)} className="bg-[#0E4660] text-white px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#0a3549]">
-            {estado.boton}
+          <button type="button" onClick={() => configOtro?.onAbrir(entry)} title={bloqueado ? MOTIVO_CPE : undefined}
+            className={`${bloqueado ? 'btn-outline text-[#0E4660] hover:bg-[#d5e7f8]' : 'bg-[#0E4660] text-white hover:bg-[#0a3549]'} px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5`}>
+            {bloqueado && <Lock size={13} aria-hidden="true" />}
+            {bloqueado ? 'Ver' : estado.boton}
           </button>
-          <button
+          {!bloqueado && <button
             type="button"
             onClick={() => setConfirmDeleteOtro({ id: entry.id, onConfirm: () => onDeleteOtro(entry.id) })}
             className="bg-red-50 text-red-700 p-2 rounded-md hover:bg-red-100"
@@ -328,7 +332,7 @@ export default function Borradores({
             title="Eliminar borrador"
           >
             <Trash2 size={15} />
-          </button>
+          </button>}
         </div>
       </div>
     );

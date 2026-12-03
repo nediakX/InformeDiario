@@ -9,7 +9,7 @@ import Dashboard from '../pantallas/Dashboard';
 import Borradores from '../pantallas/Borradores';
 
 import { useSesion } from '../auth/sesion';
-import { MOTIVO_FECHA, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, puedeEditarDiario } from '../datos/permisosInforme';
+import { MOTIVO_CPE, MOTIVO_FECHA, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, esEncargadoCPE, puedeEditarCPE, puedeEditarDiario } from '../datos/permisosInforme';
 import { borrandose, cerrarDeshacer, registrarDeshacer, sinBorrandose } from '../lib/deshacer';
 import { leerRuta, rutaDe, esTipoBorradores, esPestanaAdmin, NOMBRE_PANTALLA, type Vista, type TipoBorradores } from './rutas';
 import { usePresencia } from '../lib/presencia';
@@ -219,6 +219,7 @@ function AppContenido() {
 
   // Informes CPE: /cpe/<formato> abre uno nuevo; /cpe/<id> continúa un borrador.
   const goToNuevoCPE = (formato: FormatoCPE) => {
+    if (!esEncargadoCPE(perfil, esAdmin, division)) { showToast(MOTIVO_CPE, true); return; }
     setCpeAAbrir(null);
     setCpeInstancia(n => n + 1);
     setView('cpe', formato);
@@ -250,6 +251,7 @@ function AppContenido() {
     const mant = borradoresMantenimiento.find(b => b.id === id);
     const falla = borradoresFalla.find(b => b.id === id);
     const cpe = borradoresCPE.find(b => b.id === id);
+    if (cpe && !puedeEditarCPE(cpe, esEncargadoCPE(perfil, esAdmin, division), esAdmin)) { showToast(MOTIVO_CPE, true); return; }
     borrandose.add(id);
     setBorradoresMantenimiento(prev => prev.filter(b => b.id !== id));
     setBorradoresFalla(prev => prev.filter(b => b.id !== id));

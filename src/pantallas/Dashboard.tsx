@@ -27,6 +27,7 @@ import { DETALLE_FORMATO_CPE, NOMBRE_FORMATO_CPE, formatoDe, type FormatoCPE } f
 import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
 // La vista previa del mapa trae Leaflet: se carga aparte para no demorar el panel.
 const MiniMapaSitios = lazy(() => import('./MiniMapaSitios'));
+import { esEncargadoCPE } from '../datos/permisosInforme';
 import { PorRevisar, ResumenCPE, ResumenContrato, ResumenDocumentacion, type FilaDocumento } from './BloquesRol';
 import { DISENO_INICIO, DISENO_INICIO_ANDINA, ETIQUETA_CORTA_ROL, ETIQUETA_ROL, MAX_ACCESOS_RAPIDOS, ORDEN_COMPLETO, ROLES_INICIO, esRolInicio, rolDePersona, type BloqueInicio, type IdTarea, type Rol } from '../datos/roles';
 
@@ -235,7 +236,10 @@ export default function Dashboard({
   const [editorAccesos, setEditorAccesos] = useState(false);
 
   // Informes CPE: con borradores en curso se elige cuál continuar; si no, se crea uno nuevo al tiro.
+  // Solo los encargados (líder técnico, jefe de turno, supervisor y admin) crean informes CPE.
+  const encargadoCPE = esEncargadoCPE(perfil, esAdmin, division);
   const tareaCPE = (id: IdTarea, formato: FormatoCPE) => {
+    if (!encargadoCPE) return null;
     const enCurso = cpeEnCurso(formato).length;
     return <Tarea id={id} onClick={() => (enCurso ? setModalCPE(formato) : onNuevoCPE(formato))}
       estado={enCurso ? `${enCurso} borrador${enCurso === 1 ? '' : 'es'}` : DETALLE_FORMATO_CPE[formato]} ayuda={!enCurso} />;
@@ -427,7 +431,7 @@ export default function Dashboard({
   const bloques: Record<BloqueInicio, ReactNode> = {
     cpe: division === 'el_salvador' ? (
       <ResumenCPE borradores={borradoresCPE} hoy={hoy} onAbrir={onAbrirCPE} onVerTodos={() => onVerBorradores('cpe')}
-        onFormato={f => (cpeEnCurso(f).length ? setModalCPE(f) : onNuevoCPE(f))} />
+        onFormato={f => (!encargadoCPE ? onVerBorradores('cpe') : cpeEnCurso(f).length ? setModalCPE(f) : onNuevoCPE(f))} />
     ) : null,
     documentacion: <ResumenDocumentacion titulo="Documentación del turno" filas={filasDocumentacion} />,
     contrato: <ResumenContrato division={division} onVerMas={verAdmin ? () => onNavigate('admin') : undefined} />,
