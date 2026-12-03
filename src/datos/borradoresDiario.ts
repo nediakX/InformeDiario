@@ -5,6 +5,7 @@ import type { Division } from './divisiones';
 import { borrarCarpetaFotos, uploadPhotoIfNeeded } from '../lib/storage';
 import { EVENTO_SINCRONIZADO, eliminarConCola, guardarConCola, listaConCambiosLocales, registrarEjecutor } from '../lib/sincronizacion';
 import { conEstado } from '../lib/conexion';
+import { esRegistroGG, esReportabilidadGG, tieneReportabilidadGG } from '../informes/bloquesGG';
 
 export interface PersonalItemLike {
   nombre: string;
@@ -241,6 +242,14 @@ export const contarFotos = (entry: BorradorEntry) => {
   const bloques = entry.evidenceBlocks.filter(b => !b.cuadroVertiv);
   let total = bloques.reduce((n, b) => n + b.photos.length, 0);
   let llenas = bloques.reduce((n, b) => n + b.photos.filter(Boolean).length, 0);
+  // Reportabilidad y registro de mantenimiento de GG sin foto: el Word lleva la imagen automática en la primera
+  // casilla (el formulario la muestra), así que cuenta como cargada. Solo el primer bloque de cada uno, como en el formulario.
+  if (tieneReportabilidadGG(entry.division)) {
+    for (const es of [esReportabilidadGG, esRegistroGG]) {
+      const b = bloques.find(x => es(x.title));
+      if (b && b.photos.length > 0 && !b.photos.some(Boolean)) llenas += 1;
+    }
+  }
   if (entry.turno === 'noche') {
     total += entry.vertivCarroPhotos.length + entry.vertivItemPhotos.length;
     llenas += entry.vertivCarroPhotos.filter(Boolean).length + entry.vertivItemPhotos.filter(Boolean).length;
