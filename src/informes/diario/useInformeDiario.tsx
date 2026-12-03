@@ -1,4 +1,4 @@
-import { MOTIVO_SOLO_LECTURA, puedeEditarDiario } from '../../datos/permisosInforme';
+import { MOTIVO_SOLO_LECTURA, fechasDelTurnoEnCurso, puedeEditarDiario } from '../../datos/permisosInforme';
 import { useState, useEffect, useRef } from 'react';
 
 import type * as docx from 'docx';
@@ -64,6 +64,8 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const [fecha, setFecha] = useState<string>(() => hoyLocalISO());
   // Informe de otro turno o de un día anterior: solo lectura para quien no es supervisor, jefe de turno o administrador.
   const soloLectura = !puedeEditarDiario({ fecha, turno }, editaAnteriores);
+  /** Fechas que puede elegir la persona para este informe (null: cualquiera, por su cargo). */
+  const fechasPermitidas = editaAnteriores ? null : fechasDelTurnoEnCurso(turno);
 
   const [faena, setFaena] = useState<string>(config.faena);
 
@@ -1930,6 +1932,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
 
   return {
     soloLectura,
+    fechasPermitidas,
     alternarSinTurno,
     sinTurno,
     sinTurnoMotivo,

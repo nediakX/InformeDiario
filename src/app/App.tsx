@@ -9,7 +9,7 @@ import Dashboard from '../pantallas/Dashboard';
 import Borradores from '../pantallas/Borradores';
 
 import { useSesion } from '../auth/sesion';
-import { MOTIVO_SOLO_LECTURA, editaInformesAnteriores, puedeEditarDiario } from '../datos/permisosInforme';
+import { MOTIVO_FECHA, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, puedeEditarDiario } from '../datos/permisosInforme';
 import { borrandose, cerrarDeshacer, registrarDeshacer, sinBorrandose } from '../lib/deshacer';
 import { leerRuta, rutaDe, esTipoBorradores, esPestanaAdmin, NOMBRE_PANTALLA, type Vista, type TipoBorradores } from './rutas';
 import { usePresencia } from '../lib/presencia';
@@ -503,7 +503,8 @@ function AppContenido() {
             `${formatFechaLarga(e.fecha)} · ${e.turno === 'dia' ? 'Turno Día' : 'Turno Noche'} · Turno ${e.letraTurno}`,
             `${e.personal.length} personas · ${e.actividades.filter(a => a.trim()).length} actividades · ${e.observaciones.length} ${e.observaciones.length === 1 ? 'observación' : 'observaciones'}`,
           ],
-          aviso: diarioExistente(e) ? 'Ya hay un informe guardado para ese día y turno: se reemplazará por el contenido del Word.' : undefined,
+          aviso: !puedeEditarDiario(e, editaAnteriores) ? MOTIVO_FECHA
+            : diarioExistente(e) ? 'Ya hay un informe guardado para ese día y turno: se reemplazará por el contenido del Word.' : undefined,
         };
       }
       case 'cierre':
@@ -530,6 +531,7 @@ function AppContenido() {
     const savedAt = new Date().toISOString();
     switch (r.tipo) {
       case 'diario': {
+        if (!puedeEditarDiario(r.entry, editaAnteriores)) throw new Error(MOTIVO_FECHA);
         const existente = diarioExistente(r.entry);
         const id = existente?.id ?? idBorradorDelDia(borradores, r.entry.fecha, r.entry.letraTurno, r.entry.turno, division);
         const guardado = await upsertBorrador({ ...r.entry, id, savedAt });

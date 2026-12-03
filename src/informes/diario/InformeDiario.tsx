@@ -1,6 +1,6 @@
 
 import CuentaCabecera from '../../componentes/CuentaCabecera';
-import { MOTIVO_SOLO_LECTURA } from '../../datos/permisosInforme';
+import { MOTIVO_FECHA, MOTIVO_SOLO_LECTURA } from '../../datos/permisosInforme';
 import { useState } from 'react';
 import { ACTIVIDAD_CHECKLIST } from '../checklist/enviarDiario';
 import { checklistHojasComoPdf } from '../checklist/checklistPdf';
@@ -142,6 +142,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
   const informeConTrabajo = d.estadoEnLista === 'finalizado' || Boolean(d.finalizadoEn)
     || evidenceBlocks.some(b => b.photos.some(Boolean)) || vertivCarroPhotos.some(Boolean) || vertivItemPhotos.some(Boolean);
   const [fechaNueva, setFechaNueva] = useState<string | null>(null);
+  const fechaPermitida = (f: string) => !d.fechasPermitidas || (f >= d.fechasPermitidas.min && f <= d.fechasPermitidas.max);
   const diaConFecha = (iso: string) => `${nombreDiaSemana(iso)} ${formatFechaLarga(iso)}`;
   const otroInformeEnFechaNueva = fechaNueva !== null && fechaNueva !== fecha && d.borradores.some(b =>
     b.id !== d.currentDraftId && b.fecha === fechaNueva && b.turno === turno && !esSemillaSinEditar(b));
@@ -296,7 +297,12 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
                     </button>
                   </div>
                 ) : (
-                  <input id="fecha-turno" type="date" value={fecha} onChange={e => setFecha(e.target.value)} className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
+                  <>
+                    <input id="fecha-turno" type="date" value={fecha} min={d.fechasPermitidas?.min} max={d.fechasPermitidas?.max}
+                      onChange={e => { if (fechaPermitida(e.target.value)) setFecha(e.target.value); else d.showToast(MOTIVO_FECHA, true); }}
+                      className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
+                    {d.fechasPermitidas && <p className="text-[11px] text-gray-500 mt-1">Solo la fecha del turno en curso.</p>}
+                  </>
                 )}
               </div>
             </div>
@@ -870,7 +876,8 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
             </p>
             <div>
               <label htmlFor="fecha-nueva" className="block text-xs text-[#6B6B6B] font-bold mb-1">Nueva fecha</label>
-              <input id="fecha-nueva" type="date" value={fechaNueva} onChange={e => setFechaNueva(e.target.value)} className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
+              <input id="fecha-nueva" type="date" value={fechaNueva} min={d.fechasPermitidas?.min} max={d.fechasPermitidas?.max} onChange={e => setFechaNueva(e.target.value)} className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
+              {fechaNueva && !fechaPermitida(fechaNueva) && <p className="text-xs text-[#a32626]">{MOTIVO_FECHA}</p>}
             </div>
             {otroInformeEnFechaNueva && (
               <p className="text-xs text-[#856404] bg-[#FFF3CD] border border-[#FFEEBA] rounded-md px-2 py-1.5" role="alert">
@@ -883,7 +890,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
               </button>
               <button
                 type="button"
-                disabled={!fechaNueva || fechaNueva === fecha}
+                disabled={!fechaNueva || fechaNueva === fecha || !fechaPermitida(fechaNueva)}
                 onClick={() => { if (fechaNueva) setFecha(fechaNueva); setFechaNueva(null); }}
                 className="bg-[#0E4660] text-white rounded-md px-3 py-2 text-sm font-bold hover:bg-[#0a3549] disabled:opacity-50 disabled:cursor-not-allowed"
               >

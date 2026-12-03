@@ -23,12 +23,24 @@ export function editaInformesAnteriores(perfil: Perfil | null, esAdmin: boolean,
 
 /** El informe es del turno en curso (o es la noche anterior antes de la entrega del turno). */
 export function esDelTurnoEnCurso(b: { fecha: string; turno: 'dia' | 'noche' }, ahora: Date = new Date()): boolean {
-  if (b.fecha >= fechaDelTurno(b.turno, ahora)) return true;
-  if (b.turno !== 'noche' || ahora.getHours() >= HORA_CIERRE_NOCHE) return false;
-  return b.fecha === sumarDias(fechaDelTurno('dia', ahora), -1);
+  const { min, max } = fechasDelTurnoEnCurso(b.turno, ahora);
+  return b.fecha >= min && b.fecha <= max;
+}
+
+/**
+ * Fechas en que se puede crear o modificar un informe de ese turno sin permisos especiales: la del turno en curso
+ * (ni días anteriores ni futuros, que son de otro turno) y, para Noche, la de ayer hasta la entrega del turno.
+ */
+export function fechasDelTurnoEnCurso(turno: 'dia' | 'noche', ahora: Date = new Date()): { min: string; max: string } {
+  const actual = fechaDelTurno(turno, ahora);
+  const ayer = sumarDias(fechaDelTurno('dia', ahora), -1);
+  const min = turno === 'noche' && ahora.getHours() < HORA_CIERRE_NOCHE && ayer < actual ? ayer : actual;
+  return { min, max: actual };
 }
 
 export const puedeEditarDiario = (b: { fecha: string; turno: 'dia' | 'noche' }, editaAnteriores: boolean, ahora: Date = new Date()) =>
   editaAnteriores || esDelTurnoEnCurso(b, ahora);
+
+export const MOTIVO_FECHA = 'Solo puedes crear o mover informes a la fecha del turno en curso. Para otra fecha, pídeselo al supervisor o al jefe de turno.';
 
 export const MOTIVO_SOLO_LECTURA = 'Solo el supervisor, el jefe de turno o un administrador pueden modificar informes de otro turno o de días anteriores.';

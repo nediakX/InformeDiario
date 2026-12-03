@@ -14,6 +14,7 @@ import { saveAs } from 'file-saver';
 import logoPsinet from '../../assets/logo_psinet.png';
 import logoEdificio from '../../assets/LogoEdificio.png';
 import { useSesion, nombreVisible } from '../../auth/sesion';
+import { editaInformesAnteriores, puedeEditarDiario } from '../../datos/permisosInforme';
 import { configDivision } from '../../datos/divisiones';
 import { hoyLocalISO, sumarDias, formatDiaMes } from '../../datos/fechas';
 import { letraDeFecha, semanaDeFecha } from '../../datos/turnos';
@@ -259,7 +260,8 @@ function FormularioChecklist({ id, cuentaId, division, entrada, base, hoy, onGua
   base: DatosChecklist;
   hoy: string;
 }) {
-  const { perfil } = useSesion();
+  const { perfil, esAdmin } = useSesion();
+  const editaAnteriores = editaInformesAnteriores(perfil, esAdmin, division);
   // Lo guardado, completando con los datos fijos de la camioneta lo que haya quedado vacío. El conductor es siempre quien ingresó.
   const normalizar = (e: BorradorOtroEntry): DatosChecklist => {
     const d = normalizarChecklist(e.datos, base.semanaInicio, base.letra);
@@ -428,7 +430,9 @@ function FormularioChecklist({ id, cuentaId, division, entrada, base, hoy, onGua
   const [envio, setEnvio] = useState<{ dia: number; estado: 'enviando' | 'ok' | 'error' | 'conflicto' | 'conservado'; texto?: string } | null>(null);
   const enviandoRef = useRef(false);
   // Solo se envían los días del turno del checklist (datos.letra): un día de otro turno nunca va al Informe Diario.
-  const esDelTurno = (d: number, datosEnvio: DatosChecklist) => letraDeFecha(fechas[d]) === datosEnvio.letra;
+  // Tampoco se escribe en un Informe Diario cerrado (de un día anterior) sin permiso de supervisor o jefe de turno.
+  const esDelTurno = (d: number, datosEnvio: DatosChecklist) => letraDeFecha(fechas[d]) === datosEnvio.letra
+    && puedeEditarDiario({ fecha: fechas[d], turno: 'dia' }, editaAnteriores);
   const enviarAlDiario = async (d: number, datosEnvio: DatosChecklist, reemplazar = false) => {
     if (enviandoRef.current || !esDelTurno(d, datosEnvio)) return;
     enviandoRef.current = true;
