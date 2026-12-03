@@ -88,7 +88,7 @@ export default function AuthLayout({ ariaLabel, children }: { ariaLabel: string;
           <header className="brand-header">
             <div className="brand-lockup" aria-label="PSINet Panel de Terreno">
               <img className="brand-logo" src={logoPsinet} alt="PSINet" />
-              <div className="brand-subtitle">PANEL DE TERRENO</div>
+              <div className="brand-subtitle">CODELCO · SALVADOR Y ANDINA</div>
             </div>
             <div className="security-tag">
               <span className="security-tag-dot" />

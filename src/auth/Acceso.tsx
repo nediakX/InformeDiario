@@ -143,7 +143,7 @@ export default function Acceso() {
 
       <div className="form-heading">
         <div className="eyebrow"><span /> CREDENCIALES CORPORATIVAS</div>
-        <div className="form-title">{isRegister ? 'NUEVO REGISTRO DE USUARIO' : 'BIENVENIDO A TERRENO'}</div>
+        <div className="form-title">{isRegister ? 'NUEVO REGISTRO DE USUARIO' : 'PANEL DE INFORMES'}</div>
         <p>
           {isRegister
             ? 'Complete sus datos corporativos para solicitar acceso al panel.'
