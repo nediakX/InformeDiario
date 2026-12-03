@@ -144,3 +144,9 @@ main:not(.dash):not(.auth-shell) > *,
 
 /* Paneles desplegables de los formularios: el contenido aparece suave al abrirlos. */
 details.panel[open] > :not(summary) { animation: aparecer-suave 0.22s ease-out backwards; }
+
+/* Informe en solo lectura: las casillas de foto no invitan a cargar (las fotos se pueden ampliar igual). */
+.solo-lectura .photo-slot { cursor: default; }
+.solo-lectura .photo-slot input[type="file"], .solo-lectura .photo-slot button[aria-label^="Eliminar"] { display: none; }
+.solo-lectura button:disabled { display: none; }
+.solo-lectura :is(input, select, textarea):disabled { background: var(--panel-2, #f4f6f8); opacity: 1; cursor: default; }

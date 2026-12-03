@@ -9,6 +9,7 @@ import Dashboard from '../pantallas/Dashboard';
 import Borradores from '../pantallas/Borradores';
 
 import { useSesion } from '../auth/sesion';
+import { MOTIVO_SOLO_LECTURA, editaInformesAnteriores, puedeEditarDiario } from '../datos/permisosInforme';
 import { borrandose, cerrarDeshacer, registrarDeshacer, sinBorrandose } from '../lib/deshacer';
 import { leerRuta, rutaDe, esTipoBorradores, esPestanaAdmin, NOMBRE_PANTALLA, type Vista, type TipoBorradores } from './rutas';
 import { usePresencia } from '../lib/presencia';
@@ -97,7 +98,9 @@ function AppContenido() {
   useEffect(() => { borradoresRef.current = borradores; }, [borradores]);
 
   // Estado y lógica del Informe Diario (ver src/informes/diario/useInformeDiario.tsx).
-  const diario = useInformeDiario({ view, setBorradores, borradoresRef, division, borradores });
+  // Supervisor, jefe de turno y administración modifican cualquier informe; el resto, solo los del turno en curso.
+  const editaAnteriores = editaInformesAnteriores(perfil, esAdmin, division);
+  const diario = useInformeDiario({ view, setBorradores, borradoresRef, division, borradores, editaAnteriores });
   const { turno, currentDraftId, setCurrentDraftId, flushSyncRef, generarDocumento, showToast, startNewReport, cargarBorrador } = diario;
 
   /** Cambia de pantalla. Si se sale del Informe Diario, primero guarda lo pendiente. */
@@ -436,6 +439,7 @@ function AppContenido() {
   // Se quita de la lista al tiro, pero el borrado en la nube espera unos segundos: así se puede deshacer.
   const handleDeleteBorrador = (id: string) => {
     const borrado = borradores.find(b => b.id === id);
+    if (borrado && !puedeEditarDiario(borrado, editaAnteriores)) { showToast(MOTIVO_SOLO_LECTURA, true); return; }
     borrandose.add(id);
     setBorradores(prev => prev.filter(b => b.id !== id));
     registrarDeshacer(

@@ -1,3 +1,4 @@
+import { MOTIVO_SOLO_LECTURA, puedeEditarDiario } from '../../datos/permisosInforme';
 import { useState, useEffect, useRef } from 'react';
 
 import type * as docx from 'docx';
@@ -46,6 +47,8 @@ export interface OpcionesInformeDiario {
   borradores: BorradorEntry[];
   /** División con la que se trabaja: define faena, firmas, personal y si existe el bloque Vertiv. */
   division: Division;
+  /** Puede modificar informes de otro turno o de días anteriores (supervisor, jefe de turno, administración). */
+  editaAnteriores: boolean;
 }
 
 /**
@@ -53,12 +56,14 @@ export interface OpcionesInformeDiario {
  * y generación del Word). Vive en App —no en la pantalla— para que el informe en curso se conserve
  * al ir y volver de otras pantallas, y para que el Panel/Borradores puedan abrir o descargar informes.
  */
-export function useInformeDiario({ view, setBorradores, borradoresRef, division, borradores }: OpcionesInformeDiario) {
+export function useInformeDiario({ view, setBorradores, borradoresRef, division, borradores, editaAnteriores }: OpcionesInformeDiario) {
   const config = CONFIG_DIVISION[division];
   // Estados de datos generales
   const [turno, setTurno] = useState<'dia' | 'noche'>('dia');
 
   const [fecha, setFecha] = useState<string>(() => hoyLocalISO());
+  // Informe de otro turno o de un día anterior: solo lectura para quien no es supervisor, jefe de turno o administrador.
+  const soloLectura = !puedeEditarDiario({ fecha, turno }, editaAnteriores);
 
   const [faena, setFaena] = useState<string>(config.faena);
 
@@ -394,6 +399,8 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   useEffect(() => {
     flushSyncRef.current = null;
     if (view !== 'diario' || !draftDecisionMadeRef.current || !personal.length || !actividades.length) return;
+    // Informe de otro turno o de un día anterior sin permiso: se ve, pero no se guarda nada.
+    if (soloLectura) return;
 
     const entry: BorradorEntry = {
       id: currentDraftId,
@@ -505,6 +512,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
     // esDeOtroEquipo / traerCambiosDe solo usan refs y setters: no hace falta repetir el guardado por ellos.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    soloLectura,
     division,
     currentDraftId,
     turno,
@@ -951,6 +959,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   };
 
   const handlePaste = (e: { clipboardData: DataTransfer | null; preventDefault: () => void }) => {
+    if (soloLectura) return;
     const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
     const activeEvidenceSlot = selectedEvidenceSlotRef.current;
     if (!activeEvidenceSlot && !selectedVertivSlot && (activeTag === 'input' || activeTag === 'textarea')) return;
@@ -1875,6 +1884,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const finalizadoEn = entryEnLista?.finalizadoEn ?? null;
   const estadoEnLista = entryEnLista ? estadoBorrador(entryEnLista) : null;
   const alternarFinalizado = async () => {
+    if (soloLectura) { showToast(MOTIVO_SOLO_LECTURA); return; }
     const finalizar = finalizadoEn === null;
     try {
       const valor = await marcarFinalizado('borradores', currentDraftId, finalizar);
@@ -1889,6 +1899,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const sinTurno = entryEnLista?.sinTurno ?? false;
   const sinTurnoMotivo = entryEnLista?.sinTurnoMotivo ?? null;
   const alternarSinTurno = async (motivo: string | null) => {
+    if (soloLectura) { showToast(MOTIVO_SOLO_LECTURA); return; }
     const valor = !sinTurno;
     try {
       // Un turno no realizado normalmente no tiene fotos: el informe aún no está en la nube y hay que guardarlo antes.
@@ -1918,6 +1929,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const decoracionMensual = DECORACIONES_MENSUALES[mesDeFecha];
 
   return {
+    soloLectura,
     alternarSinTurno,
     sinTurno,
     sinTurnoMotivo,

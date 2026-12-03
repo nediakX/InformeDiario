@@ -9,6 +9,7 @@ import { type BorradorOtroEntry, contarFotosGenerico, estadoBorradorOtro } from 
 import { formatDiaMes, formatFechaLarga, hoyLocalISO, nombreDiaSemana, sumarDias } from '../datos/fechas';
 import { type SemanaTurno, DIAS_POR_TURNO, semanaDeFecha, turnosDeDivision } from '../datos/turnos';
 import { useSesion } from '../auth/sesion';
+import { MOTIVO_SOLO_LECTURA, editaInformesAnteriores, puedeEditarDiario } from '../datos/permisosInforme';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe } from '../informes/cpe/modelo';
 
@@ -98,7 +99,9 @@ export default function Borradores({
   const [guardandoSemana, setGuardandoSemana] = useState(false);
   // Semanas anteriores es una opción de la barra superior, como Informe Diario, Mantenimiento o Falla.
   const [verAnteriores, setVerAnteriores] = useState(false);
-  const { division } = useSesion();
+  const { division, perfil, esAdmin } = useSesion();
+  // Informes de otro turno o de días anteriores: solo supervisor, jefe de turno y administración los modifican.
+  const editaAnteriores = editaInformesAnteriores(perfil, esAdmin, division);
   // Andina trabaja solo el Turno Día: la pestaña Noche y la opción de crear uno de noche aparecen
   // únicamente si quedó algún informe de noche guardado.
   const mostrarNoche = turnosDeDivision(division).includes('noche') || borradores.some(b => b.turno === 'noche');
@@ -169,6 +172,7 @@ export default function Borradores({
     const esHoy = entry.fecha === hoy;
     const finalizado = estadoBorrador(entry) === 'finalizado';
     const descargando = descargandoId === entry.id;
+    const bloqueado = !puedeEditarDiario(entry, editaAnteriores);
     return (
       <div key={entry.id} className={`panel p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${esHoy ? 'ring-2 ring-[#F5B300]' : ''}`}>
         <div className="flex-1 min-w-0">
@@ -215,11 +219,13 @@ export default function Borradores({
               <Lock size={13} aria-hidden="true" /> Bloqueado
             </button>
           ) : (
-            <button type="button" onClick={() => onOpen(entry)} className="bg-[#0E4660] text-white px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#0a3549]">
-              {estado.boton}
+            <button type="button" onClick={() => onOpen(entry)} title={bloqueado ? MOTIVO_SOLO_LECTURA : undefined}
+              className={`${bloqueado ? 'btn-outline text-[#0E4660] hover:bg-[#d5e7f8]' : 'bg-[#0E4660] text-white hover:bg-[#0a3549]'} px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-1.5`}>
+              {bloqueado && <Lock size={13} aria-hidden="true" />}
+              {bloqueado ? 'Ver' : estado.boton}
             </button>
           )}
-          {!soloEnPantalla && (
+          {!soloEnPantalla && !bloqueado && (
             <button type="button" onClick={() => setConfirmDeleteId(entry.id)} className="bg-red-50 text-red-700 p-2 rounded-md hover:bg-red-100" aria-label="Eliminar borrador" title="Eliminar borrador">
               <Trash2 size={15} />
             </button>

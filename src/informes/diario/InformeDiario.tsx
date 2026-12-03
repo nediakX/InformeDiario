@@ -1,11 +1,12 @@
 
 import CuentaCabecera from '../../componentes/CuentaCabecera';
+import { MOTIVO_SOLO_LECTURA } from '../../datos/permisosInforme';
 import { useState } from 'react';
 import { ACTIVIDAD_CHECKLIST } from '../checklist/enviarDiario';
 import { checklistHojasComoPdf } from '../checklist/checklistPdf';
 import { hojasDelChecklist } from './mezclaFotos';
 import { descargarPdf, urlDePdf } from '../../lib/imprimir';
-import { FileDown, ChevronDown, Trash2, ClipboardList, Users, ListChecks, BatteryCharging, MessageSquare, Camera, Loader2, ArrowLeft, Plus, GripVertical, Copy, LayoutGrid, X as Cerrar, CheckCircle2, RotateCcw } from 'lucide-react';
+import { FileDown, ChevronDown, Trash2, ClipboardList, Users, ListChecks, BatteryCharging, MessageSquare, Camera, Loader2, ArrowLeft, Plus, GripVertical, Copy, LayoutGrid, X as Cerrar, CheckCircle2, RotateCcw, Lock } from 'lucide-react';
 import logoPsinet from "../../assets/logo_psinet.png";
 import logoEdificio from "../../assets/LogoEdificio.png";
 import BotonAccionesInforme from '../../componentes/BotonAccionesInforme';
@@ -201,9 +202,11 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
             <button type="button" onClick={volverABorradores} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
               <ArrowLeft size={14} /> Volver a borradores
             </button>
-            <button type="button" onClick={() => void alternarSinTurno(null)} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8]">
-              Reactivar turno
-            </button>
+            {!d.soloLectura && (
+              <button type="button" onClick={() => void alternarSinTurno(null)} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8]">
+                Reactivar turno
+              </button>
+            )}
           </div>
           <section className="panel p-5 space-y-3 border-l-4 border-[#1e8e3e]">
             <h2 className="font-display font-bold text-lg text-[#1e6b34]">Turno noche no realizado</h2>
@@ -222,7 +225,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
             {d.estadoEnLista === 'finalizado' && (
               <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-md bg-green-100 text-green-700"><CheckCircle2 size={14} /> Finalizado</span>
             )}
-            {turno === 'noche' && (
+            {!d.soloLectura && turno === 'noche' && (
               sinTurno ? (
                 <button type="button" onClick={() => void alternarSinTurno(null)} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8]">
                   Reactivar turno
@@ -233,7 +236,9 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
                 </button>
               )
             )}
-            {d.finalizadoEn ? (
+            {d.soloLectura ? (
+              <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-md bg-[#fff4d6] text-[#7a5600]"><Lock size={13} /> Solo lectura</span>
+            ) : d.finalizadoEn ? (
               <button type="button" onClick={() => void d.alternarFinalizado()} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
                 <RotateCcw size={14} /> Reabrir informe
               </button>
@@ -248,6 +253,18 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
           </div>
         </div>
 
+        {d.soloLectura && (
+          <div role="status" className="panel p-4 border-l-4 border-[#d39b00] flex items-start gap-3">
+            <Lock size={18} className="text-[#9a6c00] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-sm">
+              <p className="font-bold text-[#0E4660]">Solo lectura</p>
+              <p className="text-gray-600 text-xs mt-0.5">{MOTIVO_SOLO_LECTURA} Puedes revisarlo y generar el Word.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Informe de otro turno o de un día anterior sin permiso: todos los campos quedan bloqueados. */}
+        <fieldset disabled={d.soloLectura} className={`space-y-4 min-w-0 border-0 p-0 m-0${d.soloLectura ? ' solo-lectura' : ''}`}>
         {/* Section 1: Datos Generales */}
         <details open className="panel p-5">
           <summary className="panel__summary font-display font-bold text-lg">
@@ -787,6 +804,8 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
             )}
           </details>
         )}
+
+        </fieldset>
 
         {/* Action Button */}
         <div className="action-zone">
