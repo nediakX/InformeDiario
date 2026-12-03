@@ -1,7 +1,7 @@
 // Datos y cálculos del Panel de administración (KPIs y estadísticas).
 // Todo se calcula en el navegador a partir de las mismas tablas que usa la app.
 import { supabase, BORRADORES_TABLE, BORRADORES_OTROS_TABLE } from '../lib/supabase';
-import { type BorradorEntry, type BorradorRow, rowToEntry, estadoBorrador, contarFotos, type EstadoBorrador } from '../datos/borradoresDiario';
+import { type BorradorEntry, type BorradorRow, rowToEntry, estadoBorrador, contarFotos, unoPorTurno, type EstadoBorrador } from '../datos/borradoresDiario';
 import { type BorradorOtroRow, type BorradorOtroEntry, rowToOtroEntry, contarFotosGenerico, estadoBorradorOtro } from '../datos/borradoresOtros';
 import { hoyLocalISO, sumarDias } from '../datos/fechas';
 import { letraDeFecha, semanaDeFecha, TURNOS_AUTOMATICOS } from '../datos/turnos';
@@ -110,13 +110,8 @@ export function calcularEstadisticas(datos: DatosAdmin, rango: Rango, ahora = ne
   const nombrePorId = new Map(datos.perfiles.map(p => [p.id, p.nombre.trim() || p.email]));
 
   // El informe real de cada turno: si hay más de uno para el mismo día y turno, cuenta el más avanzado.
-  const rango_estado: Record<EstadoBorrador, number> = { pendiente: 0, iniciado: 1, finalizado: 2 };
   const porTurno = new Map<string, BorradorEntry>();
-  for (const b of datos.diarios) {
-    const clave = `${b.fecha}|${b.turno}`;
-    const previo = porTurno.get(clave);
-    if (!previo || rango_estado[estadoBorrador(b)] > rango_estado[estadoBorrador(previo)]) porTurno.set(clave, b);
-  }
+  for (const b of unoPorTurno(datos.diarios)) porTurno.set(`${b.fecha}|${b.turno}`, b);
 
   // Un turno "ya terminó" si es de un día anterior, o si es el Día de hoy y ya pasaron las 20:00.
   const terminado = (fecha: string, turno: 'dia' | 'noche') =>

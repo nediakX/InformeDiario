@@ -272,6 +272,35 @@ const estadoPorFotos = (entry: BorradorEntry): EstadoBorrador => {
 export const estadoBorrador = (entry: BorradorEntry): EstadoBorrador =>
   entry.finalizadoEn ? 'finalizado' : estadoPorFotos(entry);
 
+/**
+ * Puede haber más de un informe para el mismo día y turno (se creó otro aparte). Prima el más completo:
+ * finalizado, luego turno no realizado, luego el que tenga más fotos y, al final, el más reciente.
+ * Un informe que solo existe en pantalla (semilla sin tocar) va siempre después.
+ */
+const pesoInforme = (b: BorradorEntry) =>
+  esSemillaSinEditar(b) ? -1 : estadoBorrador(b) === 'finalizado' ? 3 : b.sinTurno ? 2 : estadoBorrador(b) === 'iniciado' ? 1 : 0;
+export function compararInformes(a: BorradorEntry, b: BorradorEntry): number {
+  return (pesoInforme(b) - pesoInforme(a))
+    || (contarFotos(b).llenas - contarFotos(a).llenas)
+    || b.savedAt.localeCompare(a.savedAt);
+}
+
+/** El informe que vale para ese día y turno (el más completo), o null. */
+export function informeDelTurno<T extends BorradorEntry>(lista: T[], fecha: string, turno: 'dia' | 'noche'): T | null {
+  return lista.filter(b => b.fecha === fecha && b.turno === turno).sort(compararInformes)[0] ?? null;
+}
+
+/** Un informe por día y turno (el que vale); los demás son copias aparte. */
+export function unoPorTurno<T extends BorradorEntry>(lista: T[]): T[] {
+  const m = new Map<string, T>();
+  for (const b of lista) {
+    const k = `${b.division}|${b.fecha}|${b.turno}`;
+    const previo = m.get(k);
+    if (!previo || compararInformes(b, previo) < 0) m.set(k, b);
+  }
+  return lista.filter(b => m.get(`${b.division}|${b.fecha}|${b.turno}`) === b);
+}
+
 /** Elimina varios borradores de la nube de una sola vez. */
 export async function deleteBorradores(ids: string[]): Promise<void> {
   if (!ids.length) return;

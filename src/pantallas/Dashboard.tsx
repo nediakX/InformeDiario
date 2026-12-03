@@ -14,7 +14,7 @@ import BannerCumpleanos from '../componentes/BannerCumpleanos';
 import RecordatorioPerfil from '../componentes/RecordatorioPerfil';
 import logoPsinet from "../assets/logo_psinet.png";
 import logoEdificio from "../assets/LogoEdificio.png";
-import { type BorradorEntry, estadoBorrador, contarFotos, esSemillaSinEditar } from '../datos/borradoresDiario';
+import { type BorradorEntry, estadoBorrador, contarFotos, esSemillaSinEditar, informeDelTurno } from '../datos/borradoresDiario';
 import { type BorradorOtroEntry, estadoBorradorOtro, contarFotosGenerico } from '../datos/borradoresOtros';
 import { hoyLocalISO, formatDiaMes, formatFechaLarga } from '../datos/fechas';
 import { semanaDeFecha, turnosDeDivision, DIAS_POR_TURNO } from '../datos/turnos';
@@ -142,7 +142,7 @@ export default function Dashboard({
 
   // Estado de cada informe diario de la semana (Día y Noche) para el tablero del turno.
   const estadoDe = (fecha: string, turno: 'dia' | 'noche'): EstadoPip => {
-    const b = borradoresSemana.find(x => x.fecha === fecha && x.turno === turno);
+    const b = informeDelTurno(borradoresSemana, fecha, turno);
     // Turno marcado como no realizado (p. ej. "Turno noche no realizado esta semana"): queda resuelto, en verde.
     if (b?.sinTurno) return 'no_realizado';
     if (!b || esSemillaSinEditar(b)) return fecha > hoy ? 'futuro' : 'pendiente';

@@ -2,7 +2,7 @@
 // Informes Diarios como borradores; las horas registradas y el último mantenimiento salen de la base
 // (ver datosFds.ts). La reportabilidad GG parte en 100 % cada día. La pantalla permite corregirlo todo
 // antes de generar el .pptx.
-import { esSemillaSinEditar, type BorradorEntry, type EvidenceBlockLike } from '../../datos/borradoresDiario';
+import { esSemillaSinEditar, informeDelTurno, type BorradorEntry, type EvidenceBlockLike } from '../../datos/borradoresDiario';
 import type { BorradorOtroEntry } from '../../datos/borradoresOtros';
 import type { SemanaTurno } from '../../datos/turnos';
 import { nombreDiaSemana, sumarDias } from '../../datos/fechas';
@@ -530,7 +530,8 @@ export function construirPresentacionFds(
   corteElegido?: string,
 ): DatosFds {
   const validas = entradas.filter(e => !esSemillaSinEditar(e));
-  const buscar = (fecha: string, turno: 'dia' | 'noche') => validas.find(e => e.fecha === fecha && e.turno === turno) ?? null;
+  // Si hay más de un informe del mismo día y turno, vale el más completo (finalizado primero).
+  const buscar = (fecha: string, turno: 'dia' | 'noche') => informeDelTurno(validas, fecha, turno);
 
   const { fechas, inicio, fin, corte: corteDeLaSemana } = fdsDeSemana(semana);
   const corte = corteElegido ?? corteDeLaSemana;

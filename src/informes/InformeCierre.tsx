@@ -14,7 +14,7 @@ import { fotoConBloque, type FotoAmpliada } from '../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../lib/copiarImagen';
 import { N_CONTRATO } from '../datos/catalogos';
 import { fileToDataUrl, uid } from '../lib/fotos';
-import { type BorradorEntry, fetchBorradores, subscribeBorradores, esSemillaSinEditar } from '../datos/borradoresDiario';
+import { type BorradorEntry, fetchBorradores, subscribeBorradores, esSemillaSinEditar, unoPorTurno } from '../datos/borradoresDiario';
 import { type BorradorOtroEntry, fetchBorradoresOtros, upsertBorradorOtro, deleteBorradorOtro, subscribeBorradoresOtros } from '../datos/borradoresOtros';
 import { formatFechaLarga, formatFechaPunto, formatDiaMes, hoyLocalISO, sumarDias } from '../datos/fechas';
 import { BLUE, ORANGE } from '../datos/plantillaWord';
@@ -374,8 +374,9 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
   // El Informe de Cierre solo consolida Turno Día de la semana de turno elegida (la del turno en curso);
   // los días de turnos anteriores y los de Turno Noche no se muestran.
   const ordenadosPorFecha = useMemo(
-    () => borradores
-      .filter(b => b.turno === 'dia' && !esSemillaSinEditar(b) && b.fecha >= semanaCierre.inicio && b.fecha <= semanaCierre.fin)
+    // Un día con más de un informe: entra solo el que vale (el más completo, finalizado primero).
+    () => unoPorTurno(borradores
+      .filter(b => b.turno === 'dia' && !esSemillaSinEditar(b) && b.fecha >= semanaCierre.inicio && b.fecha <= semanaCierre.fin))
       .sort((a, b) => a.fecha.localeCompare(b.fecha)),
     [borradores, semanaCierre.inicio, semanaCierre.fin]
   );

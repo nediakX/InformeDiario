@@ -14,7 +14,7 @@ import { borrandose, cerrarDeshacer, registrarDeshacer, sinBorrandose } from '..
 import { leerRuta, rutaDe, esTipoBorradores, esPestanaAdmin, NOMBRE_PANTALLA, type Vista, type TipoBorradores } from './rutas';
 import { usePresencia } from '../lib/presencia';
 
-import { type BorradorEntry, contarFotos, fetchBorradores, subscribeBorradores, deleteBorrador, deleteBorradores, esSemillaSinEditar, estadoBorrador, upsertBorrador } from '../datos/borradoresDiario';
+import { type BorradorEntry, contarFotos, fetchBorradores, subscribeBorradores, deleteBorrador, deleteBorradores, esSemillaSinEditar, estadoBorrador, informeDelTurno, unoPorTurno, upsertBorrador } from '../datos/borradoresDiario';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { FORMATOS_CPE, type FormatoCPE } from '../informes/cpe/modelo';
 import { type BorradorOtroEntry, fetchBorradoresOtros, subscribeBorradoresOtros, deleteBorradorOtro, upsertBorradorOtro } from '../datos/borradoresOtros';
@@ -316,13 +316,13 @@ function AppContenido() {
   // Informes de hoy (Día y Noche) del turno de trabajo (A o B) que corresponde; sirven para "Continuar" en el Panel.
   // No se asume Día o Noche según la hora: cada persona elige con cuál trabajar. El de Noche, de madrugada, es el de
   // la noche que empezó ayer.
-  // Si hay varios del mismo turno, se prefiere el que aún no está finalizado (así uno nuevo reemplaza al finalizado en la tarjeta).
+  // Si hay varios del mismo turno, vale el más completo (finalizado primero); los demás quedan como copias aparte.
   const informesHoy = useMemo(() => {
     return turnosDeDivision(division)
       .map(t => {
         const fechaT = t === 'noche' ? nocheEnCurso : hoy;
         const delTurno = borradoresVisibles.filter(b => b.fecha === fechaT && b.letraTurno === letraDeFecha(fechaT) && b.turno === t);
-        return delTurno.find(b => estadoBorrador(b) !== 'finalizado') ?? delTurno[0];
+        return informeDelTurno(delTurno, fechaT, t);
       })
       .filter((b): b is BorradorEntry => Boolean(b));
   }, [borradoresVisibles, hoy, nocheEnCurso, division]);
@@ -330,7 +330,7 @@ function AppContenido() {
   // Informes de esta semana de turno que ya les toca (hasta hoy, Día y Noche) y todavía no están finalizados (aviso del Panel).
   const informesPorCompletar = useMemo(() => {
     const semana = semanaDeFecha(hoy);
-    return borradoresVisibles.filter(b => {
+    return unoPorTurno(borradoresVisibles).filter(b => {
       const yaLeToca = b.fecha <= hoy;
       // Un turno noche no realizado ya no está pendiente.
       return b.fecha >= semana.inicio && yaLeToca && !b.sinTurno && estadoBorrador(b) !== 'finalizado';

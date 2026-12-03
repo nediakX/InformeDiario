@@ -1,5 +1,5 @@
 // Presentación del turno (DSAL): qué sale en cada lámina, a partir de los Informes Diarios de la semana de turno.
-import { esSemillaSinEditar, type BorradorEntry, type EvidenceBlockLike } from '../../datos/borradoresDiario';
+import { esSemillaSinEditar, informeDelTurno, type BorradorEntry, type EvidenceBlockLike } from '../../datos/borradoresDiario';
 import type { SemanaTurno } from '../../datos/turnos';
 import { conPorDefecto, consolidarActividades, esMantencion, repiteActividad, sinAcentos } from './criterios';
 import type { FilaOmFds } from './modeloFds';
@@ -177,7 +177,8 @@ export function textoInstalaciones(equipos: string[]): string {
 /** Construye todo lo que necesita la presentación de la semana de turno. */
 export function construirPresentacion(entradas: BorradorEntry[], semana: SemanaTurno): DatosPresentacion {
   const validas = entradas.filter(e => !esSemillaSinEditar(e));
-  const buscar = (fecha: string, turno: 'dia' | 'noche') => validas.find(e => e.fecha === fecha && e.turno === turno) ?? null;
+  // Si hay más de un informe del mismo día y turno, vale el más completo (finalizado primero).
+  const buscar = (fecha: string, turno: 'dia' | 'noche') => informeDelTurno(validas, fecha, turno);
 
   const dias: DiaPresentacion[] = semana.dias.map(fecha => {
     const dia = buscar(fecha, 'dia');

@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera
 import SelectorDivision from '../componentes/SelectorDivision';
 import logoPsinet from "../assets/logo_psinet.png";
 import logoEdificio from "../assets/LogoEdificio.png";
-import { type BorradorEntry, contarFotos, esSemillaSinEditar, estadoBorrador } from '../datos/borradoresDiario';
+import { type BorradorEntry, compararInformes, contarFotos, esSemillaSinEditar, estadoBorrador, informeDelTurno } from '../datos/borradoresDiario';
 import { type BorradorOtroEntry, contarFotosGenerico, estadoBorradorOtro } from '../datos/borradoresOtros';
 import { formatDiaMes, formatFechaLarga, hoyLocalISO, nombreDiaSemana, sumarDias } from '../datos/fechas';
 import { type SemanaTurno, DIAS_POR_TURNO, semanaDeFecha, turnosDeDivision } from '../datos/turnos';
@@ -51,7 +51,8 @@ interface BorradoresProps {
   onImportar: () => void;
 }
 
-const porFechaAsc = (a: BorradorEntry, b: BorradorEntry) => a.fecha.localeCompare(b.fecha);
+// Por fecha; si un día tiene más de un informe, primero el que vale (el más completo).
+const porFechaAsc = (a: BorradorEntry, b: BorradorEntry) => a.fecha.localeCompare(b.fecha) || compararInformes(a, b);
 
 /** Filtro de la lista de Informe Diario. Se recuerda en este dispositivo. */
 type FiltroBorrador = 'todos' | 'pendientes' | 'finalizados' | 'no_realizados';
@@ -173,6 +174,9 @@ export default function Borradores({
     const finalizado = estadoBorrador(entry) === 'finalizado';
     const descargando = descargandoId === entry.id;
     const bloqueado = !puedeEditarDiario(entry, editaAnteriores);
+    // Otro informe del mismo día y turno: queda aparte y no cuenta (vale el más completo).
+    const valido = informeDelTurno(borradores.filter(b => b.division === entry.division), entry.fecha, entry.turno);
+    const copia = !soloEnPantalla && valido !== null && valido.id !== entry.id;
     return (
       <div key={entry.id} className={`panel p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${esHoy ? 'ring-2 ring-[#F5B300]' : ''}`}>
         <div className="flex-1 min-w-0">
@@ -184,6 +188,12 @@ export default function Borradores({
               Turno {entry.letraTurno} · {entry.turno === 'noche' ? 'Noche' : 'Día'}
             </span>
             {esHoy && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F5B300] text-white">Hoy</span>}
+            {copia && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600"
+                title="Hay otro informe de este día y turno más completo: ese es el que cuenta en el cierre, la presentación y los indicadores.">
+                Copia aparte · no cuenta
+              </span>
+            )}
             {entry.sinTurno ? (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e6f4ea] text-[#1e6b34]">Turno no realizado</span>
             ) : (

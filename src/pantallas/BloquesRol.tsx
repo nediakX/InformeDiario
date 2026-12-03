@@ -5,7 +5,7 @@
 //  - ResumenDocumentacion: cómo va cada documento del turno (jefe de turno, supervisor).
 import { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronRight, ClipboardCheck, FileWarning, Moon, Sun } from 'lucide-react';
-import { type BorradorEntry, contarFotos, esSemillaSinEditar, estadoBorrador } from '../datos/borradoresDiario';
+import { type BorradorEntry, contarFotos, esSemillaSinEditar, estadoBorrador, informeDelTurno } from '../datos/borradoresDiario';
 import { supabase, BORRADORES_TABLE, BORRADORES_OTROS_TABLE } from '../lib/supabase';
 import { rowToEntry, type BorradorRow } from '../datos/borradoresDiario';
 import { rowToOtroEntry, type BorradorOtroRow } from '../datos/borradoresOtros';
@@ -39,7 +39,7 @@ export function PorRevisar({ titulo, dias, hoy, semana, turnos, checklist, onAbr
   const filas: Fila[] = [];
   for (const fecha of dias.filter(f => f <= hoy).reverse()) {
     for (const turno of turnos) {
-      const b = semana.find(x => x.fecha === fecha && x.turno === turno);
+      const b = informeDelTurno(semana, fecha, turno);
       const Icono = turno === 'dia' ? Sun : Moon;
       const nombre = `${fecha === hoy ? 'Hoy' : fechaCorta(fecha)} · Turno ${turno === 'dia' ? 'Día' : 'Noche'}`;
       const pasado = fecha < hoy;
