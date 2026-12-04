@@ -75,3 +75,18 @@ export const fechasCPE = (ahora: Date = new Date()) => {
 };
 
 export const MOTIVO_CPE = 'Los informes CPE solo los modifica el líder técnico, el jefe de turno o el supervisor de ese turno (o un administrador).';
+
+// ---------------------------------------------------------------------------------------
+// Tabla de mantenimiento de GG
+// ---------------------------------------------------------------------------------------
+// La lleva el electromecánico (encargado); también la modifican el supervisor, el jefe de turno y los
+// administradores. El resto la ve en solo lectura. No depende del turno.
+export const ROLES_TABLA_MANTENIMIENTO: Rol[] = ['electromecanico', 'supervisor', 'jefe'];
+
+export function editaTablaMantenimiento(perfil: Perfil | null, esAdmin: boolean, division: Division): boolean {
+  if (esAdmin) return true;
+  if (!perfil) return false;
+  return ROLES_TABLA_MANTENIMIENTO.includes(rolDePersona(perfil, nombreVisible(perfil), division).rol);
+}
+
+export const MOTIVO_TABLA_MANTENIMIENTO = 'La tabla de mantenimiento solo la modifican el electromecánico, el supervisor, el jefe de turno o un administrador.';

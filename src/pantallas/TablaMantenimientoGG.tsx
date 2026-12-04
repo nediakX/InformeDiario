@@ -6,7 +6,7 @@
 //  - Reporte de GG: el reporte de GG de un día (combustible, refrigerante, aceite, temperatura, horómetro, partidas).
 // Las horas actuales salen solas del último reporte de GG (o de lo que se escriba aquí, si es más nuevo).
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, CloudOff, DatabaseZap, Download, Loader2, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, CloudOff, DatabaseZap, Download, Loader2, Lock, TriangleAlert } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import logoPsinet from '../assets/logo_psinet.png';
@@ -38,6 +38,7 @@ import {
 } from './mantenimientoGG/formato';
 import './mantenimientoGG/mantenimientoGG.css';
 import DecoracionTemporada from '../componentes/DecoracionTemporada';
+import { MOTIVO_TABLA_MANTENIMIENTO, editaTablaMantenimiento } from '../datos/permisosInforme';
 
 type Pestana = 'mantenimiento' | 'correa' | 'reportes' | 'reporte';
 const PESTANAS: { id: Pestana; titulo: string }[] = [
@@ -82,7 +83,9 @@ const lecturaParaExcel = (e: EquipoCalculado) => {
 };
 
 export default function TablaMantenimientoGG({ onBack }: { onBack: () => void }) {
-  const { division } = useSesion();
+  const { division, perfil, esAdmin } = useSesion();
+  // Solo el electromecánico, el supervisor, el jefe de turno y los administradores modifican la tabla.
+  const puedeEditar = editaTablaMantenimiento(perfil, esAdmin, division);
   const hoy = hoyLocalISO();
   const [tabla, setTabla] = useState<TablaMantenimientoCargada | null>(null);
   const [error, setError] = useState('');
@@ -123,6 +126,7 @@ export default function TablaMantenimientoGG({ onBack }: { onBack: () => void })
   useEffect(() => { void sincronizarMantenimientoGG(); }, []);
 
   const guardar = useCallback((sitio: string, cambios: CambiosMantenimientoGG) => {
+    if (!puedeEditar) return;
     setTabla(t => t && { ...t, filas: t.filas.map(f => (f.sitio === sitio ? { ...f, ...cambios } : f)) });
     setGuardados(g => ({ ...g, [sitio]: 'guardando' }));
     enCurso.current += 1;
@@ -144,9 +148,9 @@ export default function TablaMantenimientoGG({ onBack }: { onBack: () => void })
           setVersion(v => v + 1);
         }
       });
-  }, [division]);
+  }, [division, puedeEditar]);
 
-  const abrirRegistro = useCallback((tipo: TipoRegistro, sitio: string) => setRegistro({ tipo, sitio }), []);
+  const abrirRegistro = useCallback((tipo: TipoRegistro, sitio: string) => { if (puedeEditar) setRegistro({ tipo, sitio }); }, [puedeEditar]);
   const cerrarRegistro = useCallback(() => setRegistro(null), []);
   const acciones = useMemo(() => ({ guardar, registrar: abrirRegistro }), [guardar, abrirRegistro]);
 
@@ -446,8 +450,14 @@ export default function TablaMantenimientoGG({ onBack }: { onBack: () => void })
                   </p>
                 )}
 
-                {pestana === 'mantenimiento' && <PestanaMantenimiento equipos={visibles} guardados={guardadosVisibles} acciones={acciones} faltaActualizarBD={tabla.faltaActualizarBD} />}
-                {pestana === 'correa' && <PestanaCorrea equipos={visibles} guardados={guardadosVisibles} acciones={acciones} faltaActualizarBD={tabla.faltaActualizarBD} />}
+                {!puedeEditar && (pestana === 'mantenimiento' || pestana === 'correa') && (
+                  <p className="mgg-aviso mgg-aviso--sin-senal" role="status"><Lock size={14} aria-hidden="true" /> Solo lectura. {MOTIVO_TABLA_MANTENIMIENTO}</p>
+                )}
+                {/* Sin permiso, los campos y los botones de registro quedan bloqueados (se ve todo igual). */}
+                <fieldset disabled={!puedeEditar} className={`min-w-0 border-0 p-0 m-0${puedeEditar ? '' : ' solo-lectura'}`}>
+                  {pestana === 'mantenimiento' && <PestanaMantenimiento equipos={visibles} guardados={guardadosVisibles} acciones={acciones} faltaActualizarBD={tabla.faltaActualizarBD} />}
+                  {pestana === 'correa' && <PestanaCorrea equipos={visibles} guardados={guardadosVisibles} acciones={acciones} faltaActualizarBD={tabla.faltaActualizarBD} />}
+                </fieldset>
                 {pestana === 'reportes' && <PestanaReportes equipos={visibles} cargando={!analisis && !errorReportes} error={errorReportes && !analisis} />}
                 {pestana === 'reporte' && <PestanaReporteGG equipos={visibles} fecha={fechaDelReporte} cargando={!analisis && !errorReportes} error={errorReportes && !analisis} />}
               </div>
