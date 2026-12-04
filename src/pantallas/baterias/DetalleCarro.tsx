@@ -17,6 +17,8 @@ interface Props {
   /** Mediciones que aún no suben a la nube. */
   sinSubir: ReadonlySet<string>;
   puedeEliminar: (m: MedicionBaterias) => boolean;
+  /** Puede registrar o corregir mediciones (el eléctrico o un administrador). */
+  puedeEditar?: boolean;
   onElegir: (id: string) => void;
   onVolver: () => void;
   onNueva: () => void;
@@ -26,7 +28,7 @@ interface Props {
 
 const turnoCorto = (t: MedicionBaterias['turno']) => (t ? `Turno ${t.slice(-1)}` : '');
 
-export default function DetalleCarro({ resumen, elegidaId, hoy, sinSubir, puedeEliminar, onElegir, onVolver, onNueva, onCorregir, onEliminar }: Props) {
+export default function DetalleCarro({ resumen, elegidaId, hoy, sinSubir, puedeEliminar, puedeEditar = true, onElegir, onVolver, onNueva, onCorregir, onEliminar }: Props) {
   const { codigo, sitio, mediciones } = resumen;
   const i = Math.max(0, mediciones.findIndex(m => m.id === elegidaId));
   const m = mediciones[i] ?? null;
@@ -44,9 +46,11 @@ export default function DetalleCarro({ resumen, elegidaId, hoy, sinSubir, puedeE
           <h2 id="bat-detalle-titulo" className="bat-detalle__titulo">{codigo}</h2>
           {sitio && <p className="bat-detalle__sitio">{sitio}</p>}
         </div>
-        <button type="button" className="bat-boton bat-boton--principal" onClick={onNueva}>
-          <Plus size={16} aria-hidden="true" /> Nueva medición
-        </button>
+        {puedeEditar && (
+          <button type="button" className="bat-boton bat-boton--principal" onClick={onNueva}>
+            <Plus size={16} aria-hidden="true" /> Nueva medición
+          </button>
+        )}
       </div>
 
       <p className={`bat-proxima bat-proxima--${resumen.estadoProxima}`}>
@@ -58,7 +62,7 @@ export default function DetalleCarro({ resumen, elegidaId, hoy, sinSubir, puedeE
       {!m || !conteo ? (
         <div className="bat-vacio">
           <p>Este carro todavía no tiene mediciones.</p>
-          <button type="button" className="bat-boton" onClick={onNueva}><Plus size={15} aria-hidden="true" /> Registrar la primera</button>
+          {puedeEditar && <button type="button" className="bat-boton" onClick={onNueva}><Plus size={15} aria-hidden="true" /> Registrar la primera</button>}
         </div>
       ) : (
         <>
@@ -144,7 +148,7 @@ export default function DetalleCarro({ resumen, elegidaId, hoy, sinSubir, puedeE
             )}
 
             <div className="bat-medicion__acciones">
-              <button type="button" className="bat-boton" onClick={() => onCorregir(m)}><Pencil size={15} aria-hidden="true" /> Corregir</button>
+              {puedeEditar && <button type="button" className="bat-boton" onClick={() => onCorregir(m)}><Pencil size={15} aria-hidden="true" /> Corregir</button>}
               {puedeEliminar(m) && (
                 <button type="button" className="bat-boton bat-boton--peligro" onClick={() => onEliminar(m)}><Trash2 size={15} aria-hidden="true" /> Eliminar</button>
               )}

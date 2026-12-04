@@ -106,7 +106,10 @@ function AppContenido() {
   /** Cambia de pantalla. Si se sale del Informe Diario, primero guarda lo pendiente. */
   const setView = useCallback((destino: Vista, param?: string | null) => {
     if (vistaActualRef.current === 'diario' && destino !== 'diario') flushSyncRef.current?.();
-    navigate(rutaDe(destino, param));
+    // Ir a la pantalla en la que ya se está no agrega otra entrada al historial: así el botón Atrás del
+    // navegador o del teléfono nunca se "queda pegado" en la misma pantalla.
+    const destinoRuta = rutaDe(destino, param);
+    navigate(destinoRuta, { replace: destinoRuta === window.location.pathname });
   }, [navigate, flushSyncRef]);
 
   // Historial propio de la app (rutas en orden). El del navegador puede traer páginas de antes de abrir la app

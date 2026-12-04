@@ -90,3 +90,15 @@ export function editaTablaMantenimiento(perfil: Perfil | null, esAdmin: boolean,
 }
 
 export const MOTIVO_TABLA_MANTENIMIENTO = 'La tabla de mantenimiento solo la modifican el electromecánico, el supervisor, el jefe de turno o un administrador.';
+
+// ---------------------------------------------------------------------------------------
+// Medición de baterías
+// ---------------------------------------------------------------------------------------
+// La hace el eléctrico (y los administradores de la app). El resto la ve en solo lectura. No depende del turno.
+export function editaBaterias(perfil: Perfil | null, esAdmin: boolean, division: Division): boolean {
+  if (esAdmin) return true;
+  if (!perfil) return false;
+  return rolDePersona(perfil, nombreVisible(perfil), division).rol === 'electrico';
+}
+
+export const MOTIVO_BATERIAS = 'Las mediciones de baterías solo las registra, corrige o elimina el eléctrico (o un administrador).';

@@ -5,12 +5,13 @@
 //    anterior y la tendencia de cada batería.
 //  - Registrar o corregir una medición desde el celular, también sin señal (se sube sola al volver).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CloudOff, DatabaseZap, Download, Loader2, Plus, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, CloudOff, DatabaseZap, Download, Loader2, Lock, Plus, TriangleAlert } from 'lucide-react';
 import { saveAs } from 'file-saver';
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import logoPsinet from '../assets/logo_psinet.png';
 import logoEdificio from '../assets/LogoEdificio.png';
 import { nombreVisible, useSesion } from '../auth/sesion';
+import { MOTIVO_BATERIAS, editaBaterias } from '../datos/permisosInforme';
 import { configDivision } from '../datos/divisiones';
 import { hoyLocalISO } from '../datos/fechas';
 import { esSupervisorGG } from '../datos/roles';
@@ -171,7 +172,9 @@ export default function MedicionBaterias({ onBack, carro, onCarro }: Props) {
       },
     );
   };
-  const puedeEliminar = (m: MedicionBaterias) => esSupervisor || m.registradoPor === perfil.id || sinSubir.has(m.id);
+  // Solo el eléctrico (o un administrador) registra, corrige o elimina mediciones; el resto las ve.
+  const puedeEditar = editaBaterias(perfil, esAdmin, division);
+  const puedeEliminar = (m: MedicionBaterias) => puedeEditar && (esSupervisor || m.registradoPor === perfil.id || sinSubir.has(m.id));
 
   const descargarExcel = async () => {
     setDescargando(true);
@@ -223,8 +226,9 @@ export default function MedicionBaterias({ onBack, carro, onCarro }: Props) {
             <div className="min-w-0">
               <h1 id="bat-titulo" className="font-display">Medición de baterías</h1>
               <p>Resistencia interna y voltaje de cada batería, banco por banco. Se mide cada {MESES_ENTRE_MEDICIONES} meses.</p>
+              {!puedeEditar && <p className="text-xs mt-1 inline-flex items-center gap-1 font-bold text-[#7a5600]"><Lock size={12} aria-hidden="true" /> Solo lectura. {MOTIVO_BATERIAS}</p>}
             </div>
-            {!carro && (
+            {!carro && puedeEditar && (
               <button type="button" className="bat-boton bat-boton--principal bat-encabezado__nueva" onClick={() => abrirNueva(null)} disabled={cargando}>
                 <Plus size={16} aria-hidden="true" /> Nueva medición
               </button>
@@ -286,7 +290,7 @@ export default function MedicionBaterias({ onBack, carro, onCarro }: Props) {
 
           {datos && carro && (resumenCarro ? (
             <DetalleCarro resumen={resumenCarro} elegidaId={elegida?.carro === carro ? elegida.id : null} hoy={hoy} sinSubir={sinSubir}
-              puedeEliminar={puedeEliminar} onElegir={id => setElegida({ carro, id })} onVolver={() => onCarro(null)}
+              puedeEliminar={puedeEliminar} puedeEditar={puedeEditar} onElegir={id => setElegida({ carro, id })} onVolver={() => onCarro(null)}
               onNueva={() => abrirNueva(carro)} onCorregir={m => setFormulario({ editando: m, carro: m.carro })} onEliminar={eliminar} />
           ) : (
             <div className="bat-vacio">
@@ -379,7 +383,7 @@ export default function MedicionBaterias({ onBack, carro, onCarro }: Props) {
         </section>
       </main>
 
-      {formulario && (
+      {formulario && puedeEditar && (
         <FormularioMedicion key={formulario.editando?.id ?? 'nueva'} division={division} carros={carros} mediciones={mediciones}
           editando={formulario.editando} carroInicial={formulario.carro} usuario={usuario}
           onCerrar={() => setFormulario(null)} onGuardar={guardar}
