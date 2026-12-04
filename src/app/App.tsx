@@ -109,6 +109,19 @@ function AppContenido() {
     navigate(rutaDe(destino, param));
   }, [navigate, flushSyncRef]);
 
+  /**
+   * Botones "Volver": regresan a la pantalla anterior, como el botón Atrás del teléfono. Si se entró directo
+   * a esta pantalla (enlace, recarga o app recién abierta), no hay pantalla anterior y va a la de respaldo.
+   */
+  const volver = useCallback((respaldo: Vista = 'dashboard', param?: string | null) => {
+    if (location.key && location.key !== 'default') {
+      if (vistaActualRef.current === 'diario') flushSyncRef.current?.();
+      navigate(-1);
+    } else {
+      setView(respaldo, param);
+    }
+  }, [location.key, navigate, flushSyncRef, setView]);
+
   // Botones flotantes (Mi perfil) piden ir a una pantalla sin recibir setView por props.
   useEffect(() => {
     const irA = (e: Event) => { const destino = (e as CustomEvent<Vista>).detail; if (destino) setView(destino); };
@@ -435,7 +448,7 @@ function AppContenido() {
   // Volver desde el Informe Diario: guarda lo pendiente y regresa a la lista de Borradores.
   const volverABorradores = () => {
     setBorradoresTab(turno);
-    setView('borradores', 'diario');
+    volver('borradores', 'diario');
   };
 
   // Se quita de la lista al tiro, pero el borrado en la nube espera unos segundos: así se puede deshacer.
@@ -640,7 +653,7 @@ function AppContenido() {
         onOpen={openBorradorEntry}
         onSemanaNocheNoRealizada={marcarSemanaNoche}
         onDelete={handleDeleteBorrador}
-        onBack={() => setView('dashboard')}
+        onBack={() => volver()}
         onNew={goToNewInforme}
         onDownload={descargarInforme}
         onDownloadOtro={descargarBorradorOtro}
@@ -662,7 +675,7 @@ function AppContenido() {
   }
 
   if (view === 'cierre') {
-    return <CargandoPantalla><InformeCierre onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><InformeCierre onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if ((view === 'presentacion' || view === 'presentacion-fds') && division === 'el_salvador') {
@@ -673,7 +686,7 @@ function AppContenido() {
           key={view}
           modoInicial={view === 'presentacion-fds' ? 'fds' : 'completo'}
           borradoresMantenimiento={borradoresMantenimiento}
-          onBack={() => setView('dashboard')}
+          onBack={() => volver()}
         />
       </CargandoPantalla>
     );
@@ -683,13 +696,13 @@ function AppContenido() {
     // Un enlace /mantenimiento/<id> de una mantención preventiva abre su propio formulario (si se abriera
     // en el de generador, el autoguardado reemplazaría sus datos).
     if (mantenimientoDeRuta && esPreventiva(mantenimientoDeRuta.datos)) {
-      return <CargandoPantalla><InformePreventiva key={`${mantenimientoInstancia}-${mantenimientoDeRuta.id}`} onBack={() => setView('dashboard')} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
+      return <CargandoPantalla><InformePreventiva key={`${mantenimientoInstancia}-${mantenimientoDeRuta.id}`} onBack={() => volver()} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
     }
-    return <CargandoPantalla><InformeMantenimiento key={`${mantenimientoInstancia}-${mantenimientoDeRuta?.id ?? 'nuevo'}`} onBack={() => setView('dashboard')} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
+    return <CargandoPantalla><InformeMantenimiento key={`${mantenimientoInstancia}-${mantenimientoDeRuta?.id ?? 'nuevo'}`} onBack={() => volver()} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
   }
 
   if (view === 'preventiva') {
-    return <CargandoPantalla><InformePreventiva key={`${mantenimientoInstancia}-${mantenimientoDeRuta?.id ?? 'nuevo'}`} onBack={() => setView('dashboard')} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
+    return <CargandoPantalla><InformePreventiva key={`${mantenimientoInstancia}-${mantenimientoDeRuta?.id ?? 'nuevo'}`} onBack={() => volver()} borradorInicial={mantenimientoDeRuta} /></CargandoPantalla>;
   }
 
   if (view === 'cpe') {
@@ -701,37 +714,37 @@ function AppContenido() {
     return (
       <CargandoPantalla>
         <InformeCPE key={`${cpeInstancia}-${cpeDeRuta?.id ?? formatoCPENuevo}`} formato={formatoCPENuevo ?? 'preinstalacion'}
-          onBack={() => setView('dashboard')} borradorInicial={cpeDeRuta} anteriores={borradoresCPE} />
+          onBack={() => volver()} borradorInicial={cpeDeRuta} anteriores={borradoresCPE} />
       </CargandoPantalla>
     );
   }
 
   if (view === 'falla-carro') {
-    return <CargandoPantalla><InformeFallaCarro key={`${fallaInstancia}-${fallaDeRuta?.id ?? 'nuevo'}`} onBack={() => setView('dashboard')} borradorInicial={fallaDeRuta} /></CargandoPantalla>;
+    return <CargandoPantalla><InformeFallaCarro key={`${fallaInstancia}-${fallaDeRuta?.id ?? 'nuevo'}`} onBack={() => volver()} borradorInicial={fallaDeRuta} /></CargandoPantalla>;
   }
 
   if (view === 'checklist') {
-    return <CargandoPantalla><ChecklistCamioneta onBack={() => setView('dashboard')} fechaInicial={checklistFechaInicial} /></CargandoPantalla>;
+    return <CargandoPantalla><ChecklistCamioneta onBack={() => volver()} fechaInicial={checklistFechaInicial} /></CargandoPantalla>;
   }
 
   if (view === 'perfil') {
-    return <CargandoPantalla><Perfil onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><Perfil onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if (view === 'reportabilidad-gg') {
-    return <CargandoPantalla><ReportabilidadGG onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><ReportabilidadGG onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if (view === 'tabla-mantenimiento') {
-    return <CargandoPantalla><TablaMantenimientoGG onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><TablaMantenimientoGG onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if (view === 'baterias') {
-    return <CargandoPantalla><MedicionBaterias carro={ruta.param} onCarro={c => setView('baterias', c)} onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><MedicionBaterias carro={ruta.param} onCarro={c => (c ? setView('baterias', c) : volver('baterias'))} onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if (view === 'mapa') {
-    return <CargandoPantalla><MapaSitios onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><MapaSitios onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if (view === 'archivo') {
@@ -751,21 +764,21 @@ function AppContenido() {
     };
     return (
       <CargandoPantalla>
-        <ArchivoDocumentos onBack={() => setView('dashboard')} diarios={borradores} mantenimientos={borradoresMantenimiento}
+        <ArchivoDocumentos onBack={() => volver()} diarios={borradores} mantenimientos={borradoresMantenimiento}
           fallas={borradoresFalla} onAbrirInforme={abrirInformeDeDocumento} />
       </CargandoPantalla>
     );
   }
 
   if (view === 'impresion') {
-    return <CargandoPantalla><ImpresionRapida onBack={() => setView('dashboard')} /></CargandoPantalla>;
+    return <CargandoPantalla><ImpresionRapida onBack={() => volver()} /></CargandoPantalla>;
   }
 
   if (view === 'admin' && esAdmin) {
     return (
       <CargandoPantalla>
         <PanelAdmin
-          onBack={() => setView('dashboard')}
+          onBack={() => volver()}
           pestana={esPestanaAdmin(ruta.param) ? ruta.param : 'resumen'}
           onPestanaChange={p => navigate(rutaDe('admin', p === 'resumen' ? null : p), { replace: true })}
         />

@@ -350,7 +350,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
 
       <main className="max-w-[1000px] mx-auto p-3 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <button type="button" onClick={onBack} className={btnSec}><ArrowLeft size={14} /> Volver al menú</button>
+          <button type="button" onClick={onBack} className={btnSec}><ArrowLeft size={14} /> Volver</button>
           <div className="text-xs text-gray-500 flex items-center gap-2">
             {guardando ? (
               <span className="inline-flex items-center gap-1 font-bold text-[#0E4660]"><Loader2 size={12} className="animate-spin" /> Guardando…</span>

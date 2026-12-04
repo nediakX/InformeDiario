@@ -955,7 +955,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
-            <ArrowLeft size={14} /> Volver al menú
+            <ArrowLeft size={14} /> Volver
           </button>
           <div className="flex items-center gap-2 text-[11px] text-gray-500">
             <span className={errorSync ? 'text-red-700 font-bold' : ''}>

@@ -260,7 +260,7 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
 
       {!datos ? (
         <main className="max-w-[700px] mx-auto p-5 space-y-3">
-          <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1"><ArrowLeft size={14} /> Volver al menú</button>
+          <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold inline-flex items-center gap-1"><ArrowLeft size={14} /> Volver</button>
           <p className="panel p-5 text-sm">Todavía no hay coordenadas de los sitios de esta división.</p>
         </main>
       ) : (
@@ -268,7 +268,7 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
           <div className="mapa-lienzo">
             <div ref={contenedorRef} className="mapa-leaflet" role="application" aria-label="Mapa de los sitios" />
             <div className="mapa-controles">
-              <button type="button" onClick={onBack} className="mapa-btn" aria-label="Volver al menú"><ArrowLeft size={16} /></button>
+              <button type="button" onClick={onBack} className="mapa-btn" aria-label="Volver"><ArrowLeft size={16} /></button>
               <div className="mapa-segmento" role="group" aria-label="Tipo de mapa">
                 <button type="button" aria-pressed={capa === 'satelite'} onClick={() => setCapa('satelite')}>Satélite</button>
                 <button type="button" aria-pressed={capa === 'mapa'} onClick={() => setCapa('mapa')}>Mapa</button>

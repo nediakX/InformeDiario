@@ -418,7 +418,7 @@ export default function ReportabilidadGG({ onBack }: { onBack: () => void }) {
 
       <main className="max-w-[1280px] mx-auto p-4 sm:p-5 space-y-5">
         <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
-          <ArrowLeft size={14} /> Volver al menú
+          <ArrowLeft size={14} /> Volver
         </button>
 
         {/* Navegación entre secciones: se muestra solo el dato que se necesita. */}

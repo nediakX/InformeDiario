@@ -373,7 +373,7 @@ export default function Borradores({
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center justify-center gap-1.5 whitespace-nowrap">
-            <ArrowLeft size={14} /> <span className="sm:hidden">Menú</span><span className="hidden sm:inline">Volver al menú</span>
+            <ArrowLeft size={14} /> <span className="sm:hidden">Volver</span><span className="hidden sm:inline">Volver</span>
           </button>
           <SelectorDivision className="ml-auto sm:ml-0 sm:mr-auto" />
           <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">

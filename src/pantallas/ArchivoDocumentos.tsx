@@ -175,7 +175,7 @@ export default function ArchivoDocumentos({ onBack, diarios, mantenimientos, fal
       <main className="arch-main mx-auto p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
-            <ArrowLeft size={14} /> Volver al menú
+            <ArrowLeft size={14} /> Volver
           </button>
           {exportando ? (
             <div className="arch-progreso" role="status">

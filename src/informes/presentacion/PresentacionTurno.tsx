@@ -264,7 +264,7 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
 
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-bold text-[#0E4660]">
-          <ArrowLeft size={16} /> Volver al panel
+          <ArrowLeft size={16} /> Volver
         </button>
 
         <section className="panel p-5">

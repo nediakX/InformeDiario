@@ -458,7 +458,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
 
       <main className="max-w-[1000px] mx-auto p-3 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <button type="button" onClick={onBack} className={btnSec}><ArrowLeft size={14} /> Volver al menú</button>
+          <button type="button" onClick={onBack} className={btnSec}><ArrowLeft size={14} /> Volver</button>
           <div className="text-xs text-gray-500 flex items-center gap-2 flex-wrap">
             {soloLectura ? (
               <span className="inline-flex items-center gap-1 font-bold px-2.5 py-1 rounded-md bg-[#fff4d6] text-[#7a5600]"><Lock size={12} /> Solo lectura</span>

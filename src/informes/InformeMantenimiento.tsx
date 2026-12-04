@@ -422,7 +422,7 @@ export default function InformeMantenimiento({ onBack, borradorInicial = null }:
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
-            <ArrowLeft size={14} /> Volver al menú
+            <ArrowLeft size={14} /> Volver
           </button>
           <div className="text-xs text-gray-500 flex items-center gap-2">
             {guardandoBorrador ? (
