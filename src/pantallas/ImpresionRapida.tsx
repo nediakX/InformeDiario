@@ -22,6 +22,7 @@ import { DOCUMENTOS } from '../impresion/plantillas';
 import { generarKit, type SeleccionDocumento } from '../impresion/generarKit';
 import { personalDelTurno, personaSugerida, guardarRut, normalizarNombre, type PersonaImpresion } from '../impresion/personal';
 import { TRABAJADORES, SUPERVISORES_IMPRESION_EXTRA, SSO_FATIGA_POR_TURNO, buscarTrabajador } from '../datos/trabajadores';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface ImpresionRapidaProps {
   onBack: () => void;
@@ -276,6 +277,7 @@ export default function ImpresionRapida({ onBack }: ImpresionRapidaProps) {
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="max-w-[960px] mx-auto p-5 space-y-4">
         <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">

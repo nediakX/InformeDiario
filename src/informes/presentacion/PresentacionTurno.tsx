@@ -19,6 +19,7 @@ import { fdsDeSemana, filasMantenimientoAl, mantenimientosGeneradorDe, sitiosCon
 import { listarMantenimientoGG, suscribirMantenimientoGG, type FilaMantenimientoGG } from '../../datos/mantenimientoGG';
 import type { Division } from '../../datos/divisiones';
 import { HORAS_ENTRE_MANTENIMIENTOS, LIMITES_DESDE_ULTIMO, semaforoDesdeUltimo, semaforoFecha, type Semaforo } from '../../datos/indicadoresMantenimientoGG';
+import DecoracionTemporada from '../../componentes/DecoracionTemporada';
 
 /** Turno completo (láminas del turno) o fin de semana (viernes a domingo). */
 export type Modo = 'completo' | 'fds';
@@ -259,6 +260,7 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-bold text-[#0E4660]">

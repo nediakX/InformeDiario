@@ -37,6 +37,7 @@ import {
   type EquipoCalculado, type EstadoGuardado, type TipoRegistro,
 } from './mantenimientoGG/formato';
 import './mantenimientoGG/mantenimientoGG.css';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 type Pestana = 'mantenimiento' | 'correa' | 'reportes' | 'reporte';
 const PESTANAS: { id: Pestana; titulo: string }[] = [
@@ -340,6 +341,7 @@ export default function TablaMantenimientoGG({ onBack }: { onBack: () => void })
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="mgg-main mx-auto p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

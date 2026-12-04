@@ -27,6 +27,7 @@ import {
   nuevoGrupo, separarNombres, unirNombres,
 } from './falla/modelo';
 import { faltaParaWordFalla, generarWordFalla, nombreArchivoFalla } from './falla/word';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface InformeFallaCarroProps {
   onBack: () => void;
@@ -488,6 +489,7 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada fecha={fecha} />
 
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">

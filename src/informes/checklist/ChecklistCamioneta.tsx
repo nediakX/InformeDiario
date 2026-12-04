@@ -43,6 +43,7 @@ import VistaPreviaDocx from '../../componentes/VistaPreviaDocx';
 import { enviarChecklistAlDiario, etiquetaPatente, RegistroYaEnDiario } from './enviarDiario';
 import { esErrorDeRed } from '../../lib/conexion';
 import './checklist.css';
+import DecoracionTemporada from '../../componentes/DecoracionTemporada';
 
 const TIPO = 'checklist_camioneta' as const;
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
@@ -184,6 +185,7 @@ export default function ChecklistCamioneta({ onBack, fechaInicial = null }: { on
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

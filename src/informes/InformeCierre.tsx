@@ -30,6 +30,7 @@ import { esRegistroGG, esReportabilidadGG, imagenEstadoGeneradores, tamanoEnHoja
 import { imagenTablaMantenimiento, seccionTablaMantenimiento } from './tablaMantenimientoImagen';
 import { useImagenGG } from './useImagenEstadoGG';
 import { formatFechaEvidencia } from './diario/constantes';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface InformeCierreProps {
   onBack: () => void;
@@ -949,6 +950,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

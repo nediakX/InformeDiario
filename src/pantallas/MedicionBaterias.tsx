@@ -33,6 +33,7 @@ import { hojasBaterias } from './baterias/excelBaterias';
 import { fmtFecha, fmtValor, textoProxima } from './baterias/formato';
 import { cumpleFiltro, ordenarCarros, resumirCarros, type FiltroCarros, type ResumenCarro } from './baterias/resumen';
 import './baterias/baterias.css';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface Props {
   onBack: () => void;
@@ -204,6 +205,7 @@ export default function MedicionBaterias({ onBack, carro, onCarro }: Props) {
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="bat-main mx-auto p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

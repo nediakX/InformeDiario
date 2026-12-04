@@ -26,6 +26,7 @@ import { esRegistroGG, esReportabilidadGG, tieneReportabilidadGG } from '../esta
 import { esSemillaSinEditar } from '../../datos/borradoresDiario';
 import { formatFechaLarga, nombreDiaSemana } from '../../datos/fechas';
 import { useImagenGG } from '../useImagenEstadoGG';
+import DecoracionTemporada from '../../componentes/DecoracionTemporada';
 
 /** Quitar una fila: con texto en pantallas anchas y como papelero en el celular (deja más espacio al campo). */
 function BotonQuitar({ onClick, etiqueta }: { onClick: () => void; etiqueta: string }) {
@@ -66,7 +67,6 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
     continueDraft,
     creadoCargo,
     creadoNombre,
-    decoracionMensual,
     draftPromptOpen,
     evidenceBlocks,
     fecha,
@@ -190,11 +190,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
         <div className="site-header__rule" />
       </header>
 
-      {decoracionMensual && (
-        <div className="seasonal-decoration" aria-label={decoracionMensual.message}>
-          <img src={decoracionMensual.source} alt={decoracionMensual.label} />
-        </div>
-      )}
+      <DecoracionTemporada fecha={fecha} />
 
       {/* Turno noche no realizado: solo el motivo, sin campos vacíos. */}
       {sinTurno ? (

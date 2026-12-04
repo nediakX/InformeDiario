@@ -41,6 +41,7 @@ import {
   armarDatosPreventiva, estadoInicialPreventiva, faltaParaWordPreventiva, fotosCargadasPreventiva, leerCoordenadas, personalDelTurno,
   recordarCoordenadas,
 } from './borrador';
+import DecoracionTemporada from '../../componentes/DecoracionTemporada';
 
 interface Props {
   onBack: () => void;
@@ -345,6 +346,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada fecha={fecha} />
 
       <main className="max-w-[1000px] mx-auto p-3 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">

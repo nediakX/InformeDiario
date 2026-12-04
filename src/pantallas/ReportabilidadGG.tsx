@@ -25,6 +25,7 @@ import {
   todosLosReportesGG, usarPendienteGGEnLugarDelExistente, type FiltroGG, type ReporteGG, type ReporteGGPendiente,
 } from '../datos/reportesGG';
 import { esNoRealizada, idsRepetidosGG, reporteQueBloquea } from '../datos/reglasGG';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 const POR_PAGINA = 100;
 const campo = 'w-full p-2.5 border border-[#DCE1E6] rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0E4660]/25';
@@ -413,6 +414,7 @@ export default function ReportabilidadGG({ onBack }: { onBack: () => void }) {
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada />
 
       <main className="max-w-[1280px] mx-auto p-4 sm:p-5 space-y-5">
         <button type="button" onClick={onBack} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">

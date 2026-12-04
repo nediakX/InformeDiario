@@ -47,6 +47,7 @@ import {
 import { armarDatosCPE, completarEquipo, equiposConocidos, estadoInicialCPE, faltaParaWordCPE, fotosCargadasCPE, tituloBorradorCPE } from './borrador';
 import { fechaTexto } from './wordXml';
 import { PLANTILLA_PRE, generarWordCPE, nombreArchivoCPE } from './word';
+import DecoracionTemporada from '../../componentes/DecoracionTemporada';
 
 /** Deja la plantilla en la caché del teléfono (el service worker la guarda al pedirla), así se genera sin señal. */
 const precargar = (url: string) => { void fetch(url).catch(() => undefined); };
@@ -453,6 +454,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada fecha={fecha} />
 
       <main className="max-w-[1000px] mx-auto p-3 sm:p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">

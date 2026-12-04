@@ -27,6 +27,7 @@ import {
   DEFAULT_COMPONENTES, DEFAULT_FILTROS, DEFAULT_FOTOS, DEFAULT_PLAN, DEFAULT_REPUESTOS, DEFAULT_TRABAJOS, DEFAULT_VERIFICACIONES,
   VALORES_INICIALES, faltaParaWordMantenimiento, generarWordMantenimiento, nombreArchivoMantenimiento, withIds,
 } from './mantenimiento/word';
+import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface InformeMantenimientoProps {
   onBack: () => void;
@@ -416,6 +417,7 @@ export default function InformeMantenimiento({ onBack, borradorInicial = null }:
         </div>
         <div className="site-header__rule" />
       </header>
+      <DecoracionTemporada fecha={fecha} />
 
       <main className="max-w-[900px] mx-auto p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 flex-wrap">
