@@ -1,8 +1,8 @@
 // Quién puede modificar un informe diario.
 //  - Supervisor, jefe de turno, administración de contrato y administradores de la app: cualquiera.
 //  - El resto: solo el del turno en curso (el de hoy de Día o de Noche). Así el Turno B no cambia los informes
-//    del Turno A y los días anteriores quedan cerrados. El de Noche se puede terminar hasta las 10:00 del día
-//    siguiente (entrega del turno).
+//    del Turno A y los días anteriores quedan cerrados. El de Noche se puede terminar hasta las 20:00 del día
+//    siguiente (cuando empieza la noche siguiente), porque muchas veces se completa después de la entrega.
 import type { Perfil } from '../auth/sesion';
 import { nombreVisible } from '../auth/sesion';
 import type { Division } from './divisiones';
@@ -11,8 +11,8 @@ import { fechaDelTurno, letraDeFecha, semanaDeFecha } from './turnos';
 import { sumarDias } from './fechas';
 
 export const ROLES_EDITAN_ANTERIORES: Rol[] = ['supervisor', 'jefe', 'contrato'];
-/** Hora hasta la que se puede terminar el informe de la noche anterior. */
-export const HORA_CIERRE_NOCHE = 10;
+/** Hora hasta la que se puede terminar el informe de la noche anterior: hasta que empieza la noche siguiente. */
+export const HORA_CIERRE_NOCHE = 20;
 
 /** La persona puede modificar informes de otros turnos y días anteriores. */
 export function editaInformesAnteriores(perfil: Perfil | null, esAdmin: boolean, division: Division): boolean {
