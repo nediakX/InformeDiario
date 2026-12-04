@@ -1,6 +1,6 @@
 // Armado de la app: elige la pantalla según la ruta y mantiene las listas compartidas de borradores.
 import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
+import { Navigate, useLocation, useNavigate, useNavigationType } from 'react-router';
 
 import { Loader2 } from 'lucide-react';
 import './App.css';
@@ -109,18 +109,37 @@ function AppContenido() {
     navigate(rutaDe(destino, param));
   }, [navigate, flushSyncRef]);
 
+  // Historial propio de la app (rutas en orden). El del navegador puede traer páginas de antes de abrir la app
+  // o la misma pantalla repetida: con esto "Volver" nunca sale de la app ni se queda en la misma pantalla.
+  const pilaRef = useRef<string[]>([]);
+  const tipoNavegacion = useNavigationType();
+  useEffect(() => {
+    const pila = pilaRef.current;
+    const ruta = location.pathname;
+    if (tipoNavegacion === 'PUSH') pila.push(ruta);
+    else if (tipoNavegacion === 'REPLACE') { if (pila.length) pila[pila.length - 1] = ruta; else pila.push(ruta); }
+    else {
+      const i = pila.lastIndexOf(ruta);
+      if (i >= 0) pila.length = i + 1; else pilaRef.current = [ruta];
+    }
+  }, [location.key, location.pathname, tipoNavegacion]);
+
   /**
    * Botones "Volver": regresan a la pantalla anterior, como el botón Atrás del teléfono. Si se entró directo
    * a esta pantalla (enlace, recarga o app recién abierta), no hay pantalla anterior y va a la de respaldo.
    */
-  const volver = useCallback((respaldo: Vista = 'dashboard', param?: string | null) => {
-    if (location.key && location.key !== 'default') {
-      if (vistaActualRef.current === 'diario') flushSyncRef.current?.();
-      navigate(-1);
-    } else {
-      setView(respaldo, param);
-    }
-  }, [location.key, navigate, flushSyncRef, setView]);
+  const volver = useCallback((respaldo: Vista = 'dashboard', param?: string | null, soloAlRespaldo = false) => {
+    // Pantallas recorridas en esta sesión de la app (sin repetir la actual): se vuelve a la última distinta.
+    // Con soloAlRespaldo (Borradores → menú) se vuelve atrás solo si esa pantalla es el respaldo; si no, se va a él.
+    const pila = pilaRef.current;
+    const actual = pila[pila.length - 1];
+    let pasos = 1;
+    while (pila.length - 1 - pasos >= 0 && pila[pila.length - 1 - pasos] === actual) pasos += 1;
+    const anterior = pila[pila.length - 1 - pasos];
+    if (vistaActualRef.current === 'diario') flushSyncRef.current?.();
+    if (anterior !== undefined && (!soloAlRespaldo || anterior === rutaDe(respaldo, param))) navigate(-pasos);
+    else setView(respaldo, param);
+  }, [navigate, flushSyncRef, setView]);
 
   // Botones flotantes (Mi perfil) piden ir a una pantalla sin recibir setView por props.
   useEffect(() => {
@@ -653,7 +672,7 @@ function AppContenido() {
         onOpen={openBorradorEntry}
         onSemanaNocheNoRealizada={marcarSemanaNoche}
         onDelete={handleDeleteBorrador}
-        onBack={() => volver()}
+        onBack={() => volver('dashboard', null, true)}
         onNew={goToNewInforme}
         onDownload={descargarInforme}
         onDownloadOtro={descargarBorradorOtro}
