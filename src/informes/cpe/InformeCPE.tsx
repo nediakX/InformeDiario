@@ -24,7 +24,7 @@ import VisorFoto from '../../componentes/VisorFoto';
 import { fotoConBloque, type FotoAmpliada } from '../../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../../lib/copiarImagen';
 import { pareceDocumento } from '../../lib/documentosEscaneables';
-import { fileToDataUrl, uid } from '../../lib/fotos';
+import { fileToDataUrl, MENSAJE_FOTO_ILEGIBLE, uid } from '../../lib/fotos';
 import { registrarActividad } from '../../lib/actividad';
 import { mapaFotosSubidas, aplicarFotosSubidas } from '../../lib/storage';
 import { borrandose, registrarDeshacer, reinsertar } from '../../lib/deshacer';
@@ -177,7 +177,15 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   const cambiarSeccion = (id: string, f: (s: SeccionCPE) => SeccionCPE) => setSecciones(prev => prev.map(s => (s.id === id ? f(s) : s)));
   const cambiarFoto = (sid: string, fid: string, patch: Partial<FotoCPE>) =>
     cambiarSeccion(sid, s => ({ ...s, fotos: s.fotos.map(f => (f.id === fid ? { ...f, ...patch } : f)) }));
-  const asignarFoto = async (sid: string, fid: string, file: File) => cambiarFoto(sid, fid, { photo: await fileToDataUrl(file) });
+  const asignarFoto = async (sid: string, fid: string, file: File) => {
+    const photo = await fileToDataUrl(file);
+    if (!photo) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
+    cambiarFoto(sid, fid, { photo });
+  };
+  const asignarPortada = async (file: File) => {
+    const foto = await fileToDataUrl(file);
+    if (foto) setPortada(foto); else showToast(MENSAJE_FOTO_ILEGIBLE, true);
+  };
   const quitarCasilla = (sid: string, fid: string) => {
     const s = secciones.find(x => x.id === sid);
     const i = s?.fotos.findIndex(f => f.id === fid) ?? -1;
@@ -561,8 +569,8 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-xs font-bold text-[#0E4660]">Foto del equipo para la portada</p>
                 <p className="text-[11px] text-gray-500 leading-snug">{portada ? 'Va bajo el título y el N° interno.' : 'Opcional: sin foto, la portada lleva solo el título y el N° interno.'}</p>
-                <input type="file" accept="image/*" capture="environment" id="cpe-portada-cam" className="hidden" onChange={async e => { const file = e.target.files?.[0]; if (file) setPortada(await fileToDataUrl(file)); e.target.value = ''; }} />
-                <input type="file" accept="image/*" id="cpe-portada-gal" className="hidden" onChange={async e => { const file = e.target.files?.[0]; if (file) setPortada(await fileToDataUrl(file)); e.target.value = ''; }} />
+                <input type="file" accept="image/*" capture="environment" id="cpe-portada-cam" className="hidden" onChange={async e => { const file = e.target.files?.[0]; if (file) void asignarPortada(file); e.target.value = ''; }} />
+                <input type="file" accept="image/*" id="cpe-portada-gal" className="hidden" onChange={async e => { const file = e.target.files?.[0]; if (file) void asignarPortada(file); e.target.value = ''; }} />
                 <div className="flex gap-1.5 flex-wrap">
                   <label htmlFor="cpe-portada-cam" className="inline-flex items-center gap-1 bg-[#0E4660] text-white rounded px-2 py-1 text-[11px] font-bold cursor-pointer"><Camera size={12} /> Tomar</label>
                   <label htmlFor="cpe-portada-gal" className="inline-flex items-center gap-1 bg-gray-200 text-gray-700 rounded px-2 py-1 text-[11px] font-bold cursor-pointer"><ImageIcon size={12} /> Galería</label>

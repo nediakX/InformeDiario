@@ -12,7 +12,7 @@ import logoEdificio from "../assets/LogoEdificio.png";
 import VisorFoto from '../componentes/VisorFoto';
 import { fotoConBloque, type FotoAmpliada } from '../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../lib/copiarImagen';
-import { fileToDataUrl, uid } from '../lib/fotos';
+import { fileToDataUrl, MENSAJE_FOTO_ILEGIBLE, uid } from '../lib/fotos';
 import { type BorradorOtroEntry, upsertBorradorOtro, deleteBorradorOtro, contarFotosGenerico } from '../datos/borradoresOtros';
 import { marcarFinalizado, mensajeErrorFinalizar } from '../datos/finalizarInforme';
 import BotonAccionesInforme from '../componentes/BotonAccionesInforme';
@@ -293,7 +293,11 @@ export default function InformeMantenimiento({ onBack, borradorInicial = null }:
   // --- Fotos ---
   const updateFoto = (id: string, patch: Partial<FotoItem>) =>
     setFotos(prev => prev.map(f => (f.id === id ? { ...f, ...patch } : f)));
-  const assignFoto = async (id: string, file: File) => updateFoto(id, { photo: await fileToDataUrl(file) });
+  const assignFoto = async (id: string, file: File) => {
+    const photo = await fileToDataUrl(file);
+    if (!photo) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
+    updateFoto(id, { photo });
+  };
   const addFoto = () => setFotos(prev => [...prev, { id: uid(), section: "", caption: "", description: "", photo: null }]);
   const removeFoto = (id: string) => {
     const indice = fotos.findIndex(f => f.id === id);

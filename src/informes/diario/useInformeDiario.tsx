@@ -10,7 +10,7 @@ import logoEdificio from "../../assets/LogoEdificio.png";
 
 import { copiarImagenAlPortapapel } from '../../lib/copiarImagen';
 import { N_CONTRATO, LINEA_SERVICIO } from '../../datos/catalogos';
-import { comprimirImagen } from '../../lib/fotos';
+import { comprimirImagen, MENSAJE_FOTO_ILEGIBLE } from '../../lib/fotos';
 import { leerLocal, guardarLocal, borrarLocal } from '../../lib/almacenLocal';
 
 import { type Vista } from '../../app/rutas';
@@ -849,6 +849,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
     const bloque = evidenceBlocks[blockIndex];
     const anterior = bloque?.photos[photoIndex] ?? null;
     void comprimirImagen(file).then(sourceImage => {
+      if (!sourceImage) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
       if (anterior && bloque) {
         registrarDeshacer('Se reemplazó una foto', () => setEvidenceBlocks(actual => actual.map(b => {
           if (b.id !== bloque.id) return b;
@@ -920,6 +921,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const assignVertivCarroPhoto = (file: File, idx: number) => {
     if (!file || !file.type.startsWith("image/")) return;
     void comprimirImagen(file).then(comprimida => {
+      if (!comprimida) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
       setVertivCarroPhotos(prev => {
         const updated = [...prev];
         updated[idx] = comprimida;
@@ -1063,6 +1065,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const assignVertivItemPhoto = (file: File, idx: number) => {
     if (!file || !file.type.startsWith("image/")) return;
     void comprimirImagen(file).then(comprimida => {
+      if (!comprimida) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
       setVertivItemPhotos(prev => {
         const updated = [...prev];
         updated[idx] = comprimida;

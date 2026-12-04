@@ -13,7 +13,7 @@ import VisorFoto from '../componentes/VisorFoto';
 import { fotoConBloque, type FotoAmpliada } from '../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../lib/copiarImagen';
 import { N_CONTRATO } from '../datos/catalogos';
-import { fileToDataUrl, uid } from '../lib/fotos';
+import { fileToDataUrl, MENSAJE_FOTO_ILEGIBLE, uid } from '../lib/fotos';
 import { type BorradorEntry, fetchBorradores, subscribeBorradores, esSemillaSinEditar, unoPorTurno } from '../datos/borradoresDiario';
 import { type BorradorOtroEntry, fetchBorradoresOtros, upsertBorradorOtro, deleteBorradorOtro, subscribeBorradoresOtros } from '../datos/borradoresOtros';
 import { formatFechaLarga, formatFechaPunto, formatDiaMes, hoyLocalISO, sumarDias } from '../datos/fechas';
@@ -467,6 +467,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
   const assignFotoSeccion = async (file: File, id: string, photoIndex: number) => {
     try {
       const dataUrl = await fileToDataUrl(file);
+      if (!dataUrl) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
       setSeccionesImagenes(prev => prev.map(s => s.id === id ? { ...s, photos: s.photos.map((p, i) => i === photoIndex ? dataUrl : p) } : s));
       void subirFotoEnSegundoPlano(dataUrl, url =>
         setSeccionesImagenes(prev => prev.map(s => s.id === id ? { ...s, photos: s.photos.map(p => p === dataUrl ? url : p) } : s))
@@ -488,6 +489,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
   const assignCamionetaFoto = async (file: File, id: string, cual: 'antes' | 'despues') => {
     try {
       const dataUrl = await fileToDataUrl(file);
+      if (!dataUrl) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
       setCamionetas(prev => prev.map(c => c.id === id ? { ...c, [cual]: dataUrl } : c));
       void subirFotoEnSegundoPlano(dataUrl, url =>
         setCamionetas(prev => prev.map(c => c.id === id && c[cual] === dataUrl ? { ...c, [cual]: url } : c))

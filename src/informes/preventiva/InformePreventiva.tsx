@@ -20,7 +20,7 @@ import VisorFoto from '../../componentes/VisorFoto';
 import { fotoConBloque, type FotoAmpliada } from '../../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../../lib/copiarImagen';
 import { pareceDocumento } from '../../lib/documentosEscaneables';
-import { fileToDataUrl, uid } from '../../lib/fotos';
+import { fileToDataUrl, MENSAJE_FOTO_ILEGIBLE, uid } from '../../lib/fotos';
 import { registrarActividad } from '../../lib/actividad';
 import { mapaFotosSubidas, aplicarFotosSubidas } from '../../lib/storage';
 import { borrandose, registrarDeshacer, reinsertar } from '../../lib/deshacer';
@@ -141,7 +141,11 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
   const cambiarSeccion = (id: string, f: (s: SeccionPrev) => SeccionPrev) => setSecciones(prev => prev.map(s => (s.id === id ? f(s) : s)));
   const cambiarFoto = (sid: string, fid: string, patch: Partial<FotoPrev>) =>
     cambiarSeccion(sid, s => ({ ...s, fotos: s.fotos.map(f => (f.id === fid ? { ...f, ...patch } : f)) }));
-  const asignarFoto = async (sid: string, fid: string, file: File) => cambiarFoto(sid, fid, { photo: await fileToDataUrl(file) });
+  const asignarFoto = async (sid: string, fid: string, file: File) => {
+    const photo = await fileToDataUrl(file);
+    if (!photo) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
+    cambiarFoto(sid, fid, { photo });
+  };
   const quitarCasilla = (sid: string, fid: string) => {
     const s = secciones.find(x => x.id === sid);
     const i = s?.fotos.findIndex(f => f.id === fid) ?? -1;

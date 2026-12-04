@@ -58,13 +58,53 @@ export async function comprimirDataUrl(src: string, ladoMaximo = FOTO_LADO_MAXIM
   }
 }
 
-/** Lee un archivo de imagen y lo devuelve como dataURL ya comprimido. */
-export async function comprimirImagen(file: Blob, ladoMaximo = FOTO_LADO_MAXIMO, calidad = FOTO_CALIDAD_JPEG): Promise<string> {
+const esHeic = (file: Blob) =>
+  /image\/(heic|heif)/i.test(file.type) || ('name' in file && /\.(heic|heif)$/i.test((file as File).name));
+
+/** Comprueba que el navegador puede dibujar la imagen (si no, en el formulario y en el Word saldría rota). */
+const sePuedeMostrar = async (src: string) => {
+  try { const img = await cargarImagen(src); return img.naturalWidth > 0 && img.naturalHeight > 0; } catch { return false; }
+};
+
+/** Convierte una foto HEIC/HEIF (iPhone y algunos Samsung) a JPG; la librería se descarga solo cuando hace falta. */
+async function heicAJpg(file: Blob): Promise<Blob | null> {
+  try {
+    const { heicTo } = await import('heic-to');
+    return await heicTo({ blob: file, type: 'image/jpeg', quality: FOTO_CALIDAD_JPEG });
+  } catch (error) {
+    console.error('No se pudo convertir la foto HEIC:', error);
+    return null;
+  }
+}
+
+/** Mensaje cuando una foto no se puede leer. */
+export const MENSAJE_FOTO_ILEGIBLE = 'No se pudo leer esa foto (formato no compatible o archivo sin descargar). Tómala de nuevo con la cámara o elige otra.';
+
+/**
+ * Lee un archivo de imagen y lo devuelve como dataURL ya comprimido (JPG o PNG).
+ * Devuelve null si la foto no se puede leer: así nunca queda una foto rota en el informe.
+ */
+export async function comprimirImagen(file: Blob, ladoMaximo = FOTO_LADO_MAXIMO, calidad = FOTO_CALIDAD_JPEG): Promise<string | null> {
+  if (!file.size) return null;
+  const resultado = await comprimirBlob(file, ladoMaximo, calidad);
+  if (resultado) return resultado;
+  // El navegador no la pudo leer: si es HEIC se convierte a JPG y se vuelve a intentar.
+  if (esHeic(file) || /^image\/?$|^$|octet-stream/.test(file.type)) {
+    const jpg = await heicAJpg(file);
+    if (jpg) return comprimirBlob(jpg, ladoMaximo, calidad);
+  }
+  return null;
+}
+
+async function comprimirBlob(file: Blob, ladoMaximo: number, calidad: number): Promise<string | null> {
   const url = URL.createObjectURL(file);
   try {
     const comprimida = await comprimirDataUrl(url, ladoMaximo, calidad);
-    // Si no se pudo comprimir, comprimirDataUrl devuelve la objectURL, que deja de servir al revocarla.
-    if (comprimida === url) return await leerComoDataUrl(file);
+    // No se pudo dibujar: la foto original solo sirve si el navegador la puede mostrar.
+    if (comprimida === url) {
+      const original = await leerComoDataUrl(file);
+      return /^data:image\/(jpe?g|png|gif|webp)/i.test(original) && await sePuedeMostrar(original) ? original : null;
+    }
     // Si la foto ya era liviana y el JPEG nuevo no pesa menos, se conserva la original tal cual, pero solo si es
     // JPG o PNG: WebP, GIF, AVIF o HEIC siempre pasan a JPG (el Word y algunos teléfonos no los muestran).
     const bytesComprimida = Math.floor((comprimida.length - comprimida.indexOf(",") - 1) * 3 / 4);
@@ -75,5 +115,5 @@ export async function comprimirImagen(file: Blob, ladoMaximo = FOTO_LADO_MAXIMO,
   }
 }
 
-/** Reemplazo directo del antiguo `fileToDataUrl`: lee la foto y la comprime. */
-export const fileToDataUrl = (file: File): Promise<string> => comprimirImagen(file);
+/** Reemplazo directo del antiguo `fileToDataUrl`: lee la foto y la comprime (null si no se puede leer). */
+export const fileToDataUrl = (file: File): Promise<string | null> => comprimirImagen(file);

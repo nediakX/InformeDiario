@@ -12,7 +12,7 @@ import logoEdificio from "../assets/LogoEdificio.png";
 import VisorFoto from '../componentes/VisorFoto';
 import { fotoConBloque, type FotoAmpliada } from '../componentes/fotosDelVisor';
 import { copiarImagenAlPortapapel } from '../lib/copiarImagen';
-import { fileToDataUrl, uid } from '../lib/fotos';
+import { fileToDataUrl, MENSAJE_FOTO_ILEGIBLE, uid } from '../lib/fotos';
 import { type BorradorOtroEntry, upsertBorradorOtro, deleteBorradorOtro, contarFotosGenerico } from '../datos/borradoresOtros';
 import { marcarFinalizado, mensajeErrorFinalizar } from '../datos/finalizarInforme';
 import BotonAccionesInforme from '../componentes/BotonAccionesInforme';
@@ -355,6 +355,7 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
   };
   const asignarFoto = async (grupoId: string, fotoId: string, file: File) => {
     const dataUrl = await fileToDataUrl(file);
+    if (!dataUrl) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
     setGrupos(prev => prev.map(g => (g.id === grupoId
       ? { ...g, fotos: g.fotos.map(f => (f.id === fotoId ? { ...f, photo: dataUrl } : f)) }
       : g)));
@@ -397,6 +398,8 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
     };
     document.addEventListener('paste', alPegar);
     return () => document.removeEventListener('paste', alPegar);
+    // asignarFoto solo usa setters y el aviso: no hace falta volver a registrar el evento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateFotoCaption = (grupoId: string, fotoId: string, caption: string) =>
