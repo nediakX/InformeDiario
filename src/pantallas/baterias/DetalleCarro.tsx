@@ -17,7 +17,7 @@ interface Props {
   /** Mediciones que aún no suben a la nube. */
   sinSubir: ReadonlySet<string>;
   puedeEliminar: (m: MedicionBaterias) => boolean;
-  /** Puede registrar o corregir mediciones (el eléctrico o un administrador). */
+  /** Puede registrar o corregir mediciones (eléctrico, supervisor, jefe de turno o administrador). */
   puedeEditar?: boolean;
   onElegir: (id: string) => void;
   onVolver: () => void;

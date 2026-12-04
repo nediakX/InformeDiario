@@ -172,7 +172,7 @@ export default function MedicionBaterias({ onBack, carro, onCarro }: Props) {
       },
     );
   };
-  // Solo el eléctrico (o un administrador) registra, corrige o elimina mediciones; el resto las ve.
+  // Solo el eléctrico, el supervisor, el jefe de turno o un administrador registran, corrigen o eliminan; el resto las ve.
   const puedeEditar = editaBaterias(perfil, esAdmin, division);
   const puedeEliminar = (m: MedicionBaterias) => puedeEditar && (esSupervisor || m.registradoPor === perfil.id || sinSubir.has(m.id));
 
