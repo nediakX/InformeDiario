@@ -9,6 +9,7 @@ import { type BorradorOtroEntry, contarFotosGenerico, estadoBorradorOtro } from 
 import { formatDiaMes, formatFechaLarga, hoyLocalISO, nombreDiaSemana, sumarDias } from '../datos/fechas';
 import { type SemanaTurno, DIAS_POR_TURNO, semanaDeFecha, turnosDeDivision } from '../datos/turnos';
 import { useSesion } from '../auth/sesion';
+import { casiCompleto } from '../lib/fotos';
 import { MOTIVO_CPE, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, esEncargadoCPE, puedeEditarCPE, puedeEditarDiario } from '../datos/permisosInforme';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe } from '../informes/cpe/modelo';
@@ -188,6 +189,12 @@ export default function Borradores({
               Turno {entry.letraTurno} · {entry.turno === 'noche' ? 'Noche' : 'Día'}
             </span>
             {esHoy && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F5B300] text-white">Hoy</span>}
+            {!bloqueado && estadoBorrador(entry) === 'iniciado' && casiCompleto(contarFotos(entry)) && (
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-800"
+                title="Le faltan pocas fotos: si esas no aplican, ábrelo y finalízalo.">
+                Casi listo · se puede finalizar
+              </span>
+            )}
             {copia && (
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600"
                 title="Hay otro informe de este día y turno más completo: ese es el que cuenta en el cierre, la presentación y los indicadores.">

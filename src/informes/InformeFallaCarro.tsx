@@ -791,6 +791,7 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
       </main>
 
       <BotonAccionesInforme
+        fotos={contarFotosGenerico({ grupos })}
         onExportar={() => void generarDocumento()}
         exportando={isGenerating}
         finalizado={Boolean(finalizadoEn) || fotosCompletas}

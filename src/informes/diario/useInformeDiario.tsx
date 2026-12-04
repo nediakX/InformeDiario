@@ -1888,6 +1888,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const entryEnLista = borradores.find(b => b.id === currentDraftId) ?? null;
   const finalizadoEn = entryEnLista?.finalizadoEn ?? null;
   const estadoEnLista = entryEnLista ? estadoBorrador(entryEnLista) : null;
+  const fotosEnLista = entryEnLista ? contarFotos(entryEnLista) : null;
   const alternarFinalizado = async () => {
     if (soloLectura) { showToast(MOTIVO_SOLO_LECTURA); return; }
     const finalizar = finalizadoEn === null;
@@ -1941,6 +1942,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
     sinTurnoMotivo,
     alternarFinalizado,
     estadoEnLista,
+    fotosEnLista,
     finalizadoEn,
     recibirListaRemota,
     division,

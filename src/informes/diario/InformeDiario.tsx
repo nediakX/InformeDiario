@@ -984,6 +984,8 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
         finalizadoAMano={Boolean(d.finalizadoEn)}
         enNube={d.estadoEnLista !== null}
         onAlternarFinalizado={() => void d.alternarFinalizado()}
+        soloLectura={d.soloLectura}
+        fotos={d.fotosEnLista}
       />
 
       {/* Toast Notification */}

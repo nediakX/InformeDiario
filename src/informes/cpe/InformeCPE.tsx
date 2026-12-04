@@ -839,6 +839,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
       </main>
 
       <BotonAccionesInforme
+        fotos={conFotos ? contarFotosGenerico(datos) : null}
         onExportar={() => void generar()}
         exportando={generando}
         finalizado={Boolean(finalizadoEn) || fotosCompletas}

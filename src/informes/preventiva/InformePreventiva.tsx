@@ -542,6 +542,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
       </main>
 
       <BotonAccionesInforme
+        fotos={contarFotosGenerico(datos)}
         onExportar={() => void generar()}
         exportando={generando}
         finalizado={Boolean(finalizadoEn) || fotosCompletas}

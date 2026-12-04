@@ -117,3 +117,10 @@ async function comprimirBlob(file: Blob, ladoMaximo: number, calidad: number): P
 
 /** Reemplazo directo del antiguo `fileToDataUrl`: lee la foto y la comprime (null si no se puede leer). */
 export const fileToDataUrl = (file: File): Promise<string | null> => comprimirImagen(file);
+
+/** Faltan pocas fotos (1-2, o queda el 10 % o menos): puede que esas no apliquen y el informe ya esté listo. */
+export const casiCompleto = (f: { llenas: number; total: number } | null | undefined) => {
+  if (!f || f.total <= 0 || f.llenas <= 0) return false;
+  const faltan = f.total - f.llenas;
+  return faltan > 0 && (faltan <= 2 || f.llenas / f.total >= 0.9);
+};

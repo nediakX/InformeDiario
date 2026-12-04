@@ -708,6 +708,7 @@ export default function InformeMantenimiento({ onBack, borradorInicial = null }:
       </main>
 
       <BotonAccionesInforme
+        fotos={contarFotosGenerico({ fotos })}
         onExportar={() => void generarDocumento()}
         exportando={isGenerating}
         finalizado={Boolean(finalizadoEn) || fotosCompletas}
