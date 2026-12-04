@@ -1,8 +1,8 @@
 // Quién puede modificar un informe diario.
 //  - Supervisor, jefe de turno, administración de contrato y administradores de la app: cualquiera.
-//  - El resto: solo el del turno en curso (el de hoy de Día o de Noche). Así el Turno B no cambia los informes
-//    del Turno A y los días anteriores quedan cerrados. El de Noche se puede terminar hasta las 20:00 del día
-//    siguiente (cuando empieza la noche siguiente), porque muchas veces se completa después de la entrega.
+//  - El resto: Día, solo el de hoy. Noche, todas las noches de la semana del turno que está trabajando (A o B),
+//    y la última noche del turno anterior hasta las 20:00 del día siguiente. Así el Turno B no cambia los
+//    informes del Turno A.
 import type { Perfil } from '../auth/sesion';
 import { nombreVisible } from '../auth/sesion';
 import type { Division } from './divisiones';
@@ -33,8 +33,12 @@ export function esDelTurnoEnCurso(b: { fecha: string; turno: 'dia' | 'noche' }, 
  */
 export function fechasDelTurnoEnCurso(turno: 'dia' | 'noche', ahora: Date = new Date()): { min: string; max: string } {
   const actual = fechaDelTurno(turno, ahora);
+  if (turno === 'dia') return { min: actual, max: actual };
+  // Noche: el turno que está trabajando edita todas sus noches de esta semana (hasta la de hoy). La última noche
+  // del turno anterior se puede terminar hasta las 20:00 del día siguiente, aunque ya haya entrado el otro turno.
   const ayer = sumarDias(fechaDelTurno('dia', ahora), -1);
-  const min = turno === 'noche' && ahora.getHours() < HORA_CIERRE_NOCHE && ayer < actual ? ayer : actual;
+  const inicioSemana = semanaDeFecha(fechaDelTurno('dia', ahora)).inicio;
+  const min = ahora.getHours() < HORA_CIERRE_NOCHE && ayer < inicioSemana ? ayer : inicioSemana;
   return { min, max: actual };
 }
 
@@ -43,7 +47,7 @@ export const puedeEditarDiario = (b: { fecha: string; turno: 'dia' | 'noche' }, 
 
 export const MOTIVO_FECHA = 'Solo puedes crear o mover informes a la fecha del turno en curso. Para otra fecha, pídeselo al supervisor o al jefe de turno.';
 
-export const MOTIVO_SOLO_LECTURA = 'Solo el supervisor, el jefe de turno o un administrador pueden modificar informes de otro turno o de días anteriores.';
+export const MOTIVO_SOLO_LECTURA = 'Solo el supervisor, el jefe de turno o un administrador pueden modificar informes de otro turno o de días anteriores (las noches, el turno que corresponde).';
 
 // ---------------------------------------------------------------------------------------
 // Informes CPE
