@@ -301,7 +301,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
                     <input id="fecha-turno" type="date" value={fecha} min={d.fechasPermitidas?.min} max={d.fechasPermitidas?.max}
                       onChange={e => { if (fechaPermitida(e.target.value)) setFecha(e.target.value); else d.showToast(MOTIVO_FECHA, true); }}
                       className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
-                    {d.fechasPermitidas && <p className="text-[11px] text-gray-500 mt-1">Solo la fecha del turno en curso.</p>}
+                    {d.fechasPermitidas && <p className="text-[11px] text-gray-500 mt-1">Solo fechas de tu turno en curso (los 7 días de esta semana).</p>}
                   </>
                 )}
               </div>

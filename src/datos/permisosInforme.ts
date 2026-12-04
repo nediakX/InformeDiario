@@ -1,8 +1,8 @@
 // Quién puede modificar un informe diario.
 //  - Supervisor, jefe de turno, administración de contrato y administradores de la app: cualquiera.
-//  - El resto: Día, solo el de hoy. Noche, todas las noches de la semana del turno que está trabajando (A o B),
+//  - El resto: todos los informes (Día y Noche) de los 7 días del turno que está trabajando (A o B);
 //    y la última noche del turno anterior hasta las 20:00 del día siguiente. Así el Turno B no cambia los
-//    informes del Turno A.
+//    informes del Turno A, ni al revés.
 import type { Perfil } from '../auth/sesion';
 import { nombreVisible } from '../auth/sesion';
 import type { Division } from './divisiones';
@@ -32,22 +32,21 @@ export function esDelTurnoEnCurso(b: { fecha: string; turno: 'dia' | 'noche' }, 
  * (ni días anteriores ni futuros, que son de otro turno) y, para Noche, la de ayer hasta la entrega del turno.
  */
 export function fechasDelTurnoEnCurso(turno: 'dia' | 'noche', ahora: Date = new Date()): { min: string; max: string } {
-  const actual = fechaDelTurno(turno, ahora);
-  if (turno === 'dia') return { min: actual, max: actual };
-  // Noche: el turno que está trabajando edita todas sus noches de esta semana (hasta la de hoy). La última noche
-  // del turno anterior se puede terminar hasta las 20:00 del día siguiente, aunque ya haya entrado el otro turno.
+  // El turno que está trabajando (A o B) edita todos los informes de su semana, de Día y de Noche (los 7 días).
+  const semana = semanaDeFecha(fechaDelTurno('dia', ahora));
+  if (turno === 'dia') return { min: semana.inicio, max: semana.fin };
+  // La última noche del turno anterior se puede terminar hasta las 20:00 del día siguiente (cambio de turno).
   const ayer = sumarDias(fechaDelTurno('dia', ahora), -1);
-  const inicioSemana = semanaDeFecha(fechaDelTurno('dia', ahora)).inicio;
-  const min = ahora.getHours() < HORA_CIERRE_NOCHE && ayer < inicioSemana ? ayer : inicioSemana;
-  return { min, max: actual };
+  const min = ahora.getHours() < HORA_CIERRE_NOCHE && ayer < semana.inicio ? ayer : semana.inicio;
+  return { min, max: semana.fin };
 }
 
 export const puedeEditarDiario = (b: { fecha: string; turno: 'dia' | 'noche' }, editaAnteriores: boolean, ahora: Date = new Date()) =>
   editaAnteriores || esDelTurnoEnCurso(b, ahora);
 
-export const MOTIVO_FECHA = 'Solo puedes crear o mover informes a la fecha del turno en curso. Para otra fecha, pídeselo al supervisor o al jefe de turno.';
+export const MOTIVO_FECHA = 'Solo puedes crear o mover informes a fechas de tu turno en curso (los 7 días de esta semana). Para otra fecha, pídeselo al supervisor o al jefe de turno.';
 
-export const MOTIVO_SOLO_LECTURA = 'Solo el supervisor, el jefe de turno o un administrador pueden modificar informes de otro turno o de días anteriores (las noches, el turno que corresponde).';
+export const MOTIVO_SOLO_LECTURA = 'Este informe es de otro turno: solo el supervisor, el jefe de turno o un administrador lo pueden modificar.';
 
 // ---------------------------------------------------------------------------------------
 // Informes CPE
