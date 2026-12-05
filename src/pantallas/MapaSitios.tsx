@@ -7,11 +7,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './mapaSitios.css';
-import { ArrowLeft, Copy, Crosshair, Layers, LocateFixed, MapPinOff, Navigation, Radio, Search } from 'lucide-react';
+import { ArrowLeft, Copy, Crosshair, Layers, LocateFixed, MapPin, MapPinOff, Navigation, Pencil, Plus, Radio, Search } from 'lucide-react';
 import logoPsinet from '../assets/logo_psinet.png';
 import logoEdificio from '../assets/LogoEdificio.png';
-import { useSesion } from '../auth/sesion';
+import { nombreVisible, useSesion } from '../auth/sesion';
 import { configDivision } from '../datos/divisiones';
+import { rolDePersona } from '../datos/roles';
+import { combinarPuntos, listarPuntosCarro, puedeEditarMapa, type PuntoCarro } from '../datos/carrosMapa';
+import PuntosCarroMapa from './PuntosCarroMapa';
 import { SITIOS_MAPA, type SitioMapa, carrosSinUbicacion, distanciaMetros, puntoDesde, textoCoordenadas } from '../datos/sitiosMapa';
 import type { ReporteGG } from '../datos/reportesGG';
 import type { EstadoGG, SitioGG } from '../datos/analisisGG';
@@ -63,12 +66,25 @@ function htmlReportabilidad(g: SitioGG | null | undefined): string {
 const enlaceRuta = (s: SitioMapa) => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
 
 export default function MapaSitios({ onBack }: { onBack: () => void }) {
-  const { division } = useSesion();
+  const { division, perfil, esAdmin } = useSesion();
   const datos = SITIOS_MAPA[division];
   const { ubicacionPorCarro } = configDivision(division);
-  const sitios = useMemo(() => datos?.sitios ?? [], [datos]);
+  // Puntos agregados desde la app (tabla carros_mapa), que se suman a las coordenadas fijas.
+  const [puntos, setPuntos] = useState<PuntoCarro[]>([]);
+  const [versionPuntos, setVersionPuntos] = useState(0);
+  const [dialogo, setDialogo] = useState<{ carro: string | null } | null>(null);
+  const rol = perfil ? rolDePersona(perfil, nombreVisible(perfil), division).rol : null;
+  const editable = puedeEditarMapa(rol, esAdmin);
+  useEffect(() => {
+    let vivo = true;
+    listarPuntosCarro(division).then(p => { if (vivo) setPuntos(p); }).catch(() => { if (vivo) setPuntos([]); });
+    return () => { vivo = false; };
+  }, [division, versionPuntos]);
+  const sitios = useMemo(() => combinarPuntos(datos?.sitios ?? [], puntos), [datos, puntos]);
+  const conUbicacion = useMemo(() => new Set(sitios.map(s => s.carro ?? s.codigo)), [sitios]);
+  const agregados = useMemo(() => new Set(puntos.map(p => p.carro)), [puntos]);
   // Carros de la división que aún no tienen coordenadas: se listan aparte, con su reportabilidad.
-  const pendientes = useMemo(() => carrosSinUbicacion(division), [division]);
+  const pendientes = useMemo(() => carrosSinUbicacion(division, sitios), [division, sitios]);
   const todos = useMemo(() => [...sitios, ...pendientes.map(codigo => ({ codigo }))], [sitios, pendientes]);
   const ubicacion = (s: SitioMapa) => ubicacionPorCarro[s.carro ?? s.codigo] ?? '';
   const conSectores = sitios.some(s => s.azimuts?.length);
@@ -280,6 +296,9 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
                   <Radio size={16} /> <span className="mapa-btn__texto">Sectores</span>
                 </button>
               )}
+              {editable && (
+                <button type="button" className="mapa-btn" onClick={() => setDialogo({ carro: null })} title="Agregar la ubicación de un carro"><Plus size={16} /> <span className="mapa-btn__texto">Agregar carro</span></button>
+              )}
               <button type="button" className="mapa-btn" onClick={verTodos} title={sitios.length ? 'Ver todos los sitios' : 'Volver a la mina'}><Layers size={16} /> <span className="mapa-btn__texto">{sitios.length ? 'Todos' : 'Mina'}</span></button>
               <button type="button" className={`mapa-btn ${yo ? 'mapa-btn--activo' : ''}`} onClick={ubicarme} title="Mi ubicación"><LocateFixed size={16} /> <span className="mapa-btn__texto">Mi ubicación</span></button>
             </div>
@@ -316,6 +335,9 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
                     <button type="button" className="mapa-item__accion" onClick={() => void copiar(s)} title="Copiar coordenadas" aria-label={`Copiar coordenadas de ${s.codigo}`}>
                       {copiado === s.codigo ? <span className="text-[10px] font-bold">✓</span> : <Copy size={14} />}
                     </button>
+                    {editable && agregados.has(s.carro ?? s.codigo) && (
+                      <button type="button" className="mapa-item__accion" onClick={() => setDialogo({ carro: s.carro ?? s.codigo })} title="Corregir coordenadas" aria-label={`Corregir coordenadas de ${s.codigo}`}><Pencil size={14} /></button>
+                    )}
                     <a className="mapa-item__accion" href={enlaceRuta(s)} target="_blank" rel="noopener noreferrer" title="Cómo llegar" aria-label={`Cómo llegar a ${s.codigo}`}><Navigation size={14} /></a>
                   </div>
                 </li>
@@ -335,6 +357,9 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
                             {lugar && normal(lugar) !== normal(codigo) && <span className="mapa-item__detalle">{lugar}</span>}
                             {lineaGG(codigo)}
                           </div>
+                          {editable && (
+                            <button type="button" className="mapa-item__accion" onClick={() => setDialogo({ carro: codigo })} title="Agregar coordenadas" aria-label={`Agregar coordenadas de ${codigo}`}><MapPin size={14} /></button>
+                          )}
                         </div>
                       </li>
                     );
@@ -345,6 +370,16 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
             {lista.length === 0 && pendientesFiltrados.length === 0 && <p className="mapa-lista__nota">Ningún sitio coincide con «{busqueda}».</p>}
           </aside>
         </main>
+      )}
+      {dialogo && editable && (
+        <PuntosCarroMapa
+          division={division}
+          carroInicial={dialogo.carro}
+          puntos={puntos}
+          conUbicacion={conUbicacion}
+          onCambiado={() => setVersionPuntos(v => v + 1)}
+          onCerrar={() => setDialogo(null)}
+        />
       )}
     </div>
   );

@@ -59,8 +59,7 @@ export const SITIOS_MAPA: Partial<Record<Division, MapaDivision>> = {
 };
 
 /** Carros de la división que todavía no tienen coordenadas en el mapa (se listan como "ubicación pendiente"). */
-export function carrosSinUbicacion(division: Division): string[] {
-  const sitios = SITIOS_MAPA[division]?.sitios ?? [];
+export function carrosSinUbicacion(division: Division, sitios: SitioMapa[] = SITIOS_MAPA[division]?.sitios ?? []): string[] {
   return CONFIG_DIVISION[division].carros.filter(c => !sitios.some(s => (s.carro ?? s.codigo) === c));
 }
 
