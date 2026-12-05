@@ -28,7 +28,11 @@ export default function AccesosUsuarios({ perfiles }: { perfiles: Perfil[] }) {
   const elegidos = borrador ?? actuales;
   const cambiado = borrador !== null && (borrador.length !== actuales.length || borrador.some(x => !actuales.includes(x)));
   const rolInfo = persona ? rolDePersona(persona, persona.nombre || persona.email, divisionDeFaena(persona.faena)) : null;
-  const delRol = rolInfo ? new Set<IdTarea>(DISENO_INICIO[rolInfo.rol].accesos) : new Set<IdTarea>();
+  // Los administradores tienen acceso a todo: todas las casillas van marcadas y bloqueadas.
+  const esAdmin = Boolean(persona?.es_admin);
+  const delRol = esAdmin
+    ? new Set<IdTarea>(IDS_TAREA)
+    : rolInfo ? new Set<IdTarea>(DISENO_INICIO[rolInfo.rol].accesos) : new Set<IdTarea>();
 
   const alternar = (id: IdTarea) => {
     setMensaje('');
@@ -72,7 +76,9 @@ export default function AccesosUsuarios({ perfiles }: { perfiles: Perfil[] }) {
       {persona && rolInfo && (
         <>
           <p className="text-sm text-gray-600 mb-2">
-            Rol: <b>{ETIQUETA_ROL[rolInfo.rol]}</b>. Los accesos del rol aparecen marcados y bloqueados.
+            {esAdmin
+              ? <>Cuenta de <b>administrador</b>: tiene acceso a todo.</>
+              : <>Rol: <b>{ETIQUETA_ROL[rolInfo.rol]}</b>. Los accesos del rol aparecen marcados y bloqueados.</>}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {IDS_TAREA.map(id => {
@@ -86,7 +92,7 @@ export default function AccesosUsuarios({ perfiles }: { perfiles: Perfil[] }) {
                     disabled={enRol || guardando}
                     onChange={() => alternar(id)}
                   />
-                  <span>{ETIQUETA_TAREA[id]}{enRol ? ' (del rol)' : ''}</span>
+                  <span>{ETIQUETA_TAREA[id]}{enRol ? (esAdmin ? ' (administrador)' : ' (del rol)') : ''}</span>
                 </label>
               );
             })}
