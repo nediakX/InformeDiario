@@ -25,7 +25,7 @@
 
 export type Vista = 'dashboard' | 'diario' | 'borradores' | 'cierre' | 'presentacion' | 'presentacion-fds' | 'mantenimiento' | 'preventiva' | 'cpe' | 'falla-carro' | 'checklist' | 'impresion' | 'reportabilidad-gg' | 'tabla-mantenimiento' | 'baterias' | 'archivo' | 'mapa' | 'admin' | 'perfil';
 export type TipoBorradores = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
-export type PestanaAdmin = 'resumen' | 'actividades' | 'generadores' | 'en-linea' | 'usuarios' | 'actividad' | 'sistema';
+export type PestanaAdmin = 'resumen' | 'actividades' | 'generadores' | 'listas' | 'en-linea' | 'usuarios' | 'actividad' | 'sistema';
 
 /** Nombre legible de cada pantalla (se muestra en "Usuarios en línea"). */
 export const NOMBRE_PANTALLA: Record<Vista, string> = {
@@ -98,4 +98,4 @@ export const esTipoBorradores = (v: string | null): v is TipoBorradores =>
   v === 'diario' || v === 'mantenimiento' || v === 'falla' || v === 'cpe';
 
 export const esPestanaAdmin = (v: string | null): v is PestanaAdmin =>
-  v === 'resumen' || v === 'actividades' || v === 'generadores' || v === 'en-linea' || v === 'usuarios' || v === 'actividad' || v === 'sistema';
+  v === 'resumen' || v === 'actividades' || v === 'generadores' || v === 'listas' || v === 'en-linea' || v === 'usuarios' || v === 'actividad' || v === 'sistema';

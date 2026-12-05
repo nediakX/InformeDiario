@@ -25,6 +25,7 @@ import EnLinea from './EnLinea';
 import Actividad from './Actividad';
 import Sistema from './Sistema';
 import Generadores from './Generadores';
+import ListasConfig from './ListasConfig';
 import ActividadesInformes from './ActividadesInformes';
 import { estadoConexion, usePresenciaAdmin } from './presencia';
 import type { PestanaAdmin } from '../app/rutas';
@@ -86,6 +87,7 @@ export default function PanelAdmin({ onBack, pestana, onPestanaChange }: {
     { valor: 'resumen', etiqueta: 'Resumen', Icono: BarChart3 },
     { valor: 'actividades', etiqueta: 'Actividades', Icono: ListChecks },
     { valor: 'generadores', etiqueta: 'Generadores', Icono: Fuel },
+    { valor: 'listas', etiqueta: 'Listas', Icono: ListChecks },
     { valor: 'en-linea', etiqueta: 'En línea', Icono: Wifi, badge: enLineaAhora, badgeClase: 'admin-badge--ok' },
     { valor: 'usuarios', etiqueta: 'Usuarios', Icono: Users, badge: pendientesAprobacion },
     { valor: 'actividad', etiqueta: 'Bitácora', Icono: History },
@@ -150,6 +152,8 @@ export default function PanelAdmin({ onBack, pestana, onPestanaChange }: {
           </>
         ) : pestana === 'generadores' ? (
           <Generadores />
+        ) : pestana === 'listas' ? (
+          <ListasConfig />
         ) : pestana === 'en-linea' ? (
           datos ? <EnLinea perfiles={datos.perfiles} filas={presencia.filas} ahora={presencia.ahora} /> : cargando && <Cargando />
         ) : pestana === 'usuarios' ? (
