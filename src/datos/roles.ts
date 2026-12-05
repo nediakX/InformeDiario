@@ -108,7 +108,7 @@ export interface DisenoInicio {
 //  - Líder técnico e ingeniero especialista: los informes CPE.
 //  - Jefe de turno: la documentación del turno.
 export const DISENO_INICIO: Record<Rol, DisenoInicio> = {
-  tecnico: { principal: ['hoy', 'turno', 'revisar'], lateral: ['accesos', 'generadoresMini', 'mapa'], accesos: ['checklist', 'gg', 'falla', 'borradores'] },
+  tecnico: { principal: ['hoy', 'turno', 'revisar'], lateral: ['accesos', 'generadoresMini', 'mapa'], accesos: ['checklist', 'gg', 'falla', 'borradores', 'presentacionFds', 'impresion', 'cierre', 'mapa', 'presentacion', 'preventiva', 'mantenimiento', 'archivoDocumentos'] },
   experto_sso: { principal: ['hoy', 'revisar', 'mapa'], lateral: ['accesos', 'turnoMini', 'generadoresMini'], accesos: ['checklist', 'gg', 'falla', 'borradores'] },
   electrico: { principal: ['baterias', 'mapa'], lateral: ['accesos', 'generadoresMini', 'turnoMini'], accesos: ['baterias', 'falla', 'checklist', 'mantenimiento', 'borradores'] },
   electromecanico: { principal: ['generadores', 'mantencionGG', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['gg', 'tablaMantenimiento', 'baterias', 'borradores', 'mantenimiento', 'checklist'] },
