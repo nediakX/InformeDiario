@@ -12,7 +12,9 @@ import { sumarDias } from './fechas';
 
 export const ROLES_EDITAN_ANTERIORES: Rol[] = ['supervisor', 'jefe', 'contrato'];
 /** Hora hasta la que se puede terminar el informe de la noche anterior: hasta que empieza la noche siguiente. */
-export const HORA_CIERRE_NOCHE = 20;
+export let HORA_CIERRE_NOCHE = 20;
+/** Cambia la hora de cierre del turno noche (configurable desde Listas, admin). */
+export function fijarHoraCierreNoche(hora: number) { HORA_CIERRE_NOCHE = hora; }
 
 /** La persona puede modificar informes de otros turnos y días anteriores. */
 export function editaInformesAnteriores(perfil: Perfil | null, esAdmin: boolean, division: Division): boolean {

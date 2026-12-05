@@ -22,7 +22,7 @@ const ICONO: Record<Vencimiento, typeof CheckCircle2> = {
 };
 const SIN_DATO = Number.MAX_SAFE_INTEGER;
 /** Posición de las marcas del semáforo en la barra (de 0 a 250 h). */
-const MARCAS = [LIMITES_DESDE_ULTIMO.verdeHasta, LIMITES_DESDE_ULTIMO.rojoDesde].map(h => (h / HORAS_ENTRE_MANTENIMIENTOS) * 100);
+const marcasSemaforo = () => [LIMITES_DESDE_ULTIMO.verdeHasta, LIMITES_DESDE_ULTIMO.rojoDesde].map(h => (h / HORAS_ENTRE_MANTENIMIENTOS) * 100);
 
 const cuando = (iso: string) => new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -130,7 +130,7 @@ export default function ResumenMantenimientoGG({ onAbrir }: { onAbrir: () => voi
                               aria-label={`${fmtHoras(desde)} horas desde el último mantenimiento, de ${HORAS_ENTRE_MANTENIMIENTOS}`}>
                               <span className={`dash-mgg-barra__relleno dash-mgg-barra__relleno--${semaforoDesdeUltimo(desde)}`}
                                 style={{ width: `${Math.max(0, Math.min(100, (desde / HORAS_ENTRE_MANTENIMIENTOS) * 100))}%` }} />
-                              {MARCAS.map(m => <span key={m} className="dash-mgg-barra__marca" style={{ left: `${m}%` }} />)}
+                              {marcasSemaforo().map(m => <span key={m} className="dash-mgg-barra__marca" style={{ left: `${m}%` }} />)}
                             </span>
                             <span className="dash-mgg-fila__valor">{fmtHoras(desde)} h</span>
                           </>

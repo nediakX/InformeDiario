@@ -14,10 +14,10 @@
 import { DIA_MS, isoToUtc, sumarDias } from './fechas';
 import type { ReporteGG } from './reportesGG';
 
-/** Horas entre mantenimientos (planilla: "Horas de Mantenimiento" = 250). */
-export const HORAS_ENTRE_MANTENIMIENTOS = 250;
+/** Horas entre mantenimientos (planilla: "Horas de Mantenimiento" = 250). Se puede cambiar desde Listas (admin). */
+export let HORAS_ENTRE_MANTENIMIENTOS = 250;
 /** Horas entre cambios de correa (planilla: próximo cambio = último + 1500). */
-export const HORAS_ENTRE_CAMBIOS_CORREA = 1500;
+export let HORAS_ENTRE_CAMBIOS_CORREA = 1500;
 /** Planilla: "Fecha Mantenimiento Por Año" = fecha del último + 365 días. */
 export const DIAS_POR_ANO = 365;
 /** Se avisa "próximo" cuando faltan estas horas o menos (el 10 % del intervalo). */
@@ -109,7 +109,15 @@ export const diasEntre = (desde: string, hasta: string) => Math.round((isoToUtc(
 // Semáforo de las tablas de mantenimiento de las presentaciones y del Excel, como en la planilla Datos GG.
 export type Semaforo = 'verde' | 'naranjo' | 'rojo';
 /** Horas desde el último mantenimiento: hasta 200 h verde, de 201 a 239 h naranjo y desde 240 h rojo. */
-export const LIMITES_DESDE_ULTIMO = { verdeHasta: 200, rojoDesde: 240 } as const;
+export const LIMITES_DESDE_ULTIMO: { verdeHasta: number; rojoDesde: number } = { verdeHasta: 200, rojoDesde: 240 };
+
+/** Cambia los parámetros de mantención (los guardados en la app; sin cambios quedan los de fábrica). */
+export function fijarParametrosMantencion(p: { horasMantenimiento: number; horasCorrea: number; verdeHasta: number; rojoDesde: number }) {
+  HORAS_ENTRE_MANTENIMIENTOS = p.horasMantenimiento;
+  HORAS_ENTRE_CAMBIOS_CORREA = p.horasCorrea;
+  LIMITES_DESDE_ULTIMO.verdeHasta = p.verdeHasta;
+  LIMITES_DESDE_ULTIMO.rojoDesde = p.rojoDesde;
+}
 export const semaforoDesdeUltimo = (horas: number): Semaforo =>
   horas >= LIMITES_DESDE_ULTIMO.rojoDesde ? 'rojo' : horas > LIMITES_DESDE_ULTIMO.verdeHasta ? 'naranjo' : 'verde';
 /** Fecha estimada del próximo mantenimiento vista desde otra fecha: ya pasó rojo, faltan 15 días o menos naranjo. */
