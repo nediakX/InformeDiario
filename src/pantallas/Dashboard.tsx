@@ -22,6 +22,7 @@ import { estadoChecklistDelDia } from '../informes/checklist/catalogo';
 import MonitorGeneradores from './MonitorGeneradores';
 import ResumenBaterias from './ResumenBaterias';
 import ResumenMantenimientoGG from './ResumenMantenimientoGG';
+import MantencionPorTurno from './MantencionPorTurno';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { DETALLE_FORMATO_CPE, NOMBRE_FORMATO_CPE, formatoDe, type FormatoCPE } from '../informes/cpe/modelo';
 import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
@@ -577,6 +578,7 @@ export default function Dashboard({
     // Medición de baterías y tabla de mantenimiento: solo División El Salvador.
     baterias: division === 'el_salvador' ? <ResumenBaterias onAbrir={carro => onNavigate('baterias', carro ?? null)} /> : null,
     mantencionGG: division === 'el_salvador' ? <ResumenMantenimientoGG onAbrir={() => onNavigate('tabla-mantenimiento')} /> : null,
+    mantencionTurnos: division === 'el_salvador' ? <MantencionPorTurno /> : null,
     mapa: SITIOS_MAPA[division] ? <Suspense fallback={null}><MiniMapaSitios onAbrir={() => onNavigate('mapa')} /></Suspense> : null,
     accesos,
   };

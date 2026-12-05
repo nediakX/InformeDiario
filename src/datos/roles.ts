@@ -67,7 +67,7 @@ export function esSupervisorGG(perfil: { rut: string | null; rol?: string | null
 
 /** Bloques del panel principal ("Mini" = versión de una línea, para la columna lateral). `baterias` y
  *  `mantencionGG` son de División El Salvador (en Andina no se muestran). */
-export type BloqueInicio = 'contrato' | 'cpe' | 'documentacion' | 'revisar' | 'turno' | 'turnoMini' | 'hoy' | 'generadores' | 'generadoresMini' | 'baterias' | 'mantencionGG' | 'mapa' | 'accesos';
+export type BloqueInicio = 'contrato' | 'cpe' | 'documentacion' | 'revisar' | 'turno' | 'turnoMini' | 'hoy' | 'generadores' | 'generadoresMini' | 'baterias' | 'mantencionGG' | 'mantencionTurnos' | 'mapa' | 'accesos';
 /** Accesos directos a pantallas (en el orden de "Todas las opciones"). */
 export const IDS_TAREA = [
   'checklist', 'gg', 'tablaMantenimiento', 'baterias', 'impresion', 'mapa',
@@ -103,7 +103,7 @@ export const DISENO_INICIO: Record<Rol, DisenoInicio> = {
   experto_sso: { principal: ['hoy', 'revisar', 'mapa'], lateral: ['accesos', 'turnoMini', 'generadoresMini'], accesos: ['checklist', 'gg', 'falla', 'borradores'] },
   electrico: { principal: ['baterias', 'mapa'], lateral: ['accesos', 'generadoresMini', 'turnoMini'], accesos: ['baterias', 'falla', 'checklist', 'mantenimiento', 'borradores'] },
   electromecanico: { principal: ['generadores', 'mantencionGG', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['gg', 'tablaMantenimiento', 'baterias', 'borradores', 'mantenimiento', 'checklist'] },
-  supervisor: { principal: ['generadores', 'documentacion', 'revisar', 'mapa'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
+  supervisor: { principal: ['generadores', 'mantencionTurnos', 'documentacion', 'revisar', 'mapa'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
   // El líder técnico hace los informes CPE: van primero (en Andina no hay CPE y siguen los demás).
   lider_tecnico: { principal: ['cpe', 'generadores', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['cpePreinstalacion', 'cpeInstalacion', 'cpeDesinstalacion', 'cpeFalla', 'borradores', 'gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva'] },
   ingeniero_especialista: { principal: ['cpe', 'generadores', 'documentacion'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
@@ -112,7 +112,7 @@ export const DISENO_INICIO: Record<Rol, DisenoInicio> = {
 };
 
 /** "Ver todo": el inicio completo, igual para todos, en una columna. */
-export const ORDEN_COMPLETO: BloqueInicio[] = ['turno', 'hoy', 'revisar', 'documentacion', 'generadores', 'mantencionGG', 'baterias', 'cpe', 'mapa'];
+export const ORDEN_COMPLETO: BloqueInicio[] = ['turno', 'hoy', 'revisar', 'documentacion', 'generadores', 'mantencionGG', 'mantencionTurnos', 'baterias', 'cpe', 'mapa'];
 
 /** Inicio de División Andina: la misma distribución que El Salvador (mismos bloques y en el mismo lugar).
  *  Solo cambian los accesos rápidos de cada rol (Andina usa la mantención preventiva y no tiene presentaciones
