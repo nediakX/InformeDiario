@@ -1,5 +1,5 @@
-// Pestaña "Accesos": el administrador elige los accesos directos de cada rol. Se aplican a todas las personas
-// con ese rol en la división seleccionada.
+// Pestaña "Accesos": el administrador elige los accesos directos de cada rol. Cada casilla se guarda al marcarla.
+// Los cambios se aplican a todas las personas con ese rol en la división seleccionada.
 import { useEffect, useState } from 'react';
 import { useSesion } from '../auth/sesion';
 import { ETIQUETA_ROL, ETIQUETA_TAREA, IDS_TAREA, ROLES_INICIO, type IdTarea, type Rol } from '../datos/roles';
@@ -11,43 +11,36 @@ export default function AccesosRoles() {
   const [, setVersion] = useState(0);
   useEffect(() => suscribirAjustes(() => setVersion(v => v + 1)), []);
   const [rol, setRol] = useState<Rol>('tecnico');
-  const [borrador, setBorrador] = useState<Partial<Record<Rol, IdTarea[]>>>({});
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState('');
 
-  const vigente = (r: Rol): IdTarea[] => borrador[r] ?? accesosRolVigentes(division, r);
-  const elegidos = vigente(rol);
-  const hayCambios = Object.keys(borrador).length > 0;
+  const elegidos = accesosRolVigentes(division, rol);
 
-  const alternar = (id: IdTarea) => {
-    setMensaje('');
-    setBorrador(prev => {
-      const base = prev[rol] ?? accesosRolVigentes(division, rol);
-      const nuevo = base.includes(id) ? base.filter(x => x !== id) : [...base, id];
-      return { ...prev, [rol]: nuevo };
-    });
-  };
-
-  const restaurarRol = () => {
-    setMensaje('');
-    setBorrador(prev => ({ ...prev, [rol]: accesosRolDefecto(division, rol) }));
-  };
-
-  const guardar = async () => {
+  /** Guarda la lista de un rol (con los demás roles tal como están) y la aplica de inmediato. */
+  const guardarRol = async (r: Rol, lista: IdTarea[], texto: string) => {
     const completo = {} as Record<Rol, IdTarea[]>;
-    for (const r of ROLES_INICIO) completo[r] = vigente(r);
+    for (const x of ROLES_INICIO) completo[x] = accesosRolVigentes(division, x);
+    completo[r] = lista;
     setGuardando(true);
     setMensaje('');
     try {
       await guardarAccesosRol(division, completo);
-      setBorrador({});
-      setMensaje('Accesos guardados. Se aplican a cada persona de ese rol la próxima vez que abra la app.');
+      setMensaje(texto);
     } catch (e) {
       console.error(e);
-      setMensaje('No se pudieron guardar los accesos. Revisa que la base de datos esté al día.');
+      setMensaje('No se pudo guardar. Revisa que la base de datos esté al día.');
     } finally {
       setGuardando(false);
     }
+  };
+
+  const alternar = (id: IdTarea) => {
+    const nuevo = elegidos.includes(id) ? elegidos.filter(x => x !== id) : [...elegidos, id];
+    void guardarRol(rol, nuevo, `Guardado: ${ETIQUETA_ROL[rol]}. Se aplica la próxima vez que la persona abra la app.`);
+  };
+
+  const restaurarRol = () => {
+    void guardarRol(rol, accesosRolDefecto(division, rol), `${ETIQUETA_ROL[rol]} volvió a los accesos de fábrica.`);
   };
 
   const restaurarTodos = async () => {
@@ -56,7 +49,6 @@ export default function AccesosRoles() {
     setMensaje('');
     try {
       await restaurarAccesosRol(division);
-      setBorrador({});
       setMensaje('Accesos de todos los roles restaurados a los de fábrica.');
     } catch (e) {
       console.error(e);
@@ -69,7 +61,7 @@ export default function AccesosRoles() {
   return (
     <TarjetaGrafico
       titulo="Accesos por rol"
-      subtitulo="Los accesos directos de cada rol. Se aplican a todas las personas con ese rol. Las cuentas de administrador ven todo."
+      subtitulo="Cada casilla se guarda al marcarla y se aplica a todas las personas con ese rol. Las cuentas de administrador ven todo."
     >
       <label className="block mb-3">
         <span className="text-sm font-semibold">Rol</span>
@@ -88,14 +80,6 @@ export default function AccesosRoles() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mt-4">
-        <button type="button" className="btn-primary" disabled={!hayCambios || guardando} onClick={() => void guardar()}>
-          {guardando ? 'Guardando…' : 'Guardar accesos'}
-        </button>
-        {hayCambios && (
-          <button type="button" className="text-sm underline" disabled={guardando} onClick={() => { setBorrador({}); setMensaje(''); }}>
-            Descartar cambios
-          </button>
-        )}
         <button type="button" className="text-sm underline" disabled={guardando} onClick={restaurarRol}>
           Usar los de fábrica para este rol
         </button>
@@ -103,6 +87,7 @@ export default function AccesosRoles() {
           Restaurar todos los roles
         </button>
       </div>
+      {guardando && <p className="text-sm mt-3">Guardando…</p>}
       {mensaje && <p className="text-sm mt-3">{mensaje}</p>}
     </TarjetaGrafico>
   );
