@@ -8,13 +8,16 @@ import { configDivision, type Division } from '../../datos/divisiones';
 import { getPersonalGuardado } from '../diario/constantes';
 import {
   type DatosPreventiva, type HorasBitacora, type PersonaPrev,
-  ADMINISTRATIVAS_DEFECTO, CIERRE_DESCRIPCION, COORDENADAS_CONOCIDAS, HORAS_DEFECTO,
+  ADMINISTRATIVAS_DEFECTO, CIERRE_DESCRIPCION, coordenadasConocidas, HORAS_DEFECTO,
   actividadesDeSecciones, bitacoraDefecto, planificadasDefecto, seccionesPorDefecto, sinPunto,
 } from './modelo';
 
 const LS_COORDENADAS = 'psinet_coordenadas_sitios_v1';
 export const leerCoordenadas = (): Record<string, string> => {
-  try { return { ...COORDENADAS_CONOCIDAS, ...JSON.parse(localStorage.getItem(LS_COORDENADAS) || '{}') }; } catch { return { ...COORDENADAS_CONOCIDAS }; }
+  // Las coordenadas conocidas (mapa y carros de la app) mandan sobre las guardadas en este equipo,
+  // así un cambio hecho en el mapa llega a los informes de todos.
+  const conocidas = coordenadasConocidas();
+  try { return { ...JSON.parse(localStorage.getItem(LS_COORDENADAS) || '{}'), ...conocidas }; } catch { return { ...conocidas }; }
 };
 export const recordarCoordenadas = (sitio: string, coord: string) => {
   try {

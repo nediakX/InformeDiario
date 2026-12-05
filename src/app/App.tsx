@@ -21,6 +21,7 @@ import { type BorradorOtroEntry, fetchBorradoresOtros, subscribeBorradoresOtros,
 import type { DocumentoArchivo } from '../datos/archivoDocumentos';
 import { formatFechaLarga, hoyLocalISO } from '../datos/fechas';
 import { configDivision } from '../datos/divisiones';
+import { cargarCarros, suscribirCarros } from '../datos/carrosMapa';
 import type { ResultadoImportacion } from '../importar';
 import type { DescripcionImportacion } from '../componentes/ImportadorWord';
 import { DIAS_CHECKLIST, duenoDelChecklist, fechasChecklist, idChecklistDeCuenta } from '../informes/checklist/catalogo';
@@ -84,6 +85,11 @@ function AppContenido() {
   useEffect(() => () => cerrarDeshacer(), [view, ruta.param]);
 
   const { esAdmin, division, perfil } = useSesion();
+  // Carros (nombre y coordenadas) desde la base de datos: al cambiar, la app se vuelve a pintar con los nuevos
+  // datos en el mapa y en todos los informes que listan carros.
+  const [, setVersionCarros] = useState(0);
+  useEffect(() => suscribirCarros(() => setVersionCarros(v => v + 1)), []);
+  useEffect(() => { void cargarCarros(division).catch(() => { /* sin señal: se usan los carros de la app */ }); }, [division]);
 
   // Pestaña (Día / Noche) que muestra la lista de Borradores; al volver desde un informe se deja la del turno de ese informe.
   const [borradoresTab, setBorradoresTab] = useState<'dia' | 'noche'>('dia');

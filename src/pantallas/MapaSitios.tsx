@@ -13,7 +13,7 @@ import logoEdificio from '../assets/LogoEdificio.png';
 import { nombreVisible, useSesion } from '../auth/sesion';
 import { configDivision } from '../datos/divisiones';
 import { rolDePersona } from '../datos/roles';
-import { combinarPuntos, listarPuntosCarro, puedeEditarMapa, type PuntoCarro } from '../datos/carrosMapa';
+import { cargarCarros, puedeEditarCarros, sitiosDeMapa, useFilasCarros } from '../datos/carrosMapa';
 import PuntosCarroMapa from './PuntosCarroMapa';
 import { SITIOS_MAPA, type SitioMapa, carrosSinUbicacion, distanciaMetros, puntoDesde, textoCoordenadas } from '../datos/sitiosMapa';
 import type { ReporteGG } from '../datos/reportesGG';
@@ -69,20 +69,19 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
   const { division, perfil, esAdmin } = useSesion();
   const datos = SITIOS_MAPA[division];
   const { ubicacionPorCarro } = configDivision(division);
-  // Puntos agregados desde la app (tabla carros_mapa), que se suman a las coordenadas fijas.
-  const [puntos, setPuntos] = useState<PuntoCarro[]>([]);
-  const [versionPuntos, setVersionPuntos] = useState(0);
+  // Carros de la división (tabla carros_mapa): coordenadas fijas más las agregadas o corregidas desde la app.
+  const filas = useFilasCarros(division);
   const [dialogo, setDialogo] = useState<{ carro: string | null } | null>(null);
+  const [errorCarros, setErrorCarros] = useState('');
   const rol = perfil ? rolDePersona(perfil, nombreVisible(perfil), division).rol : null;
-  const editable = puedeEditarMapa(rol, esAdmin);
+  const editable = puedeEditarCarros(rol, esAdmin);
   useEffect(() => {
     let vivo = true;
-    listarPuntosCarro(division).then(p => { if (vivo) setPuntos(p); }).catch(() => { if (vivo) setPuntos([]); });
+    cargarCarros(division).catch(() => { if (vivo) setErrorCarros('No se pudieron cargar los carros guardados. Se muestran los de la app.'); });
     return () => { vivo = false; };
-  }, [division, versionPuntos]);
-  const sitios = useMemo(() => combinarPuntos(datos?.sitios ?? [], puntos), [datos, puntos]);
-  const conUbicacion = useMemo(() => new Set(sitios.map(s => s.carro ?? s.codigo)), [sitios]);
-  const agregados = useMemo(() => new Set(puntos.map(p => p.carro)), [puntos]);
+  }, [division]);
+  const sitios = useMemo(() => sitiosDeMapa(division, filas), [division, filas]);
+  const agregados = useMemo(() => new Set(filas.filter(f => !f.oculto).map(f => f.carro)), [filas]);
   // Carros de la división que aún no tienen coordenadas: se listan aparte, con su reportabilidad.
   const pendientes = useMemo(() => carrosSinUbicacion(division, sitios), [division, sitios]);
   const todos = useMemo(() => [...sitios, ...pendientes.map(codigo => ({ codigo }))], [sitios, pendientes]);
@@ -303,6 +302,7 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
               <button type="button" className={`mapa-btn ${yo ? 'mapa-btn--activo' : ''}`} onClick={ubicarme} title="Mi ubicación"><LocateFixed size={16} /> <span className="mapa-btn__texto">Mi ubicación</span></button>
             </div>
             {errorUbicacion && <div className="mapa-aviso" role="status">{errorUbicacion}</div>}
+            {errorCarros && <div className="mapa-aviso" role="status">{errorCarros}</div>}
             {sitios.length > 0 ? (
               <div className="mapa-leyenda" aria-label="Estado de la reportabilidad de GG">
                 <span><i data-gg="ok" /> Normal</span><span><i data-gg="atencion" /> Atención</span>
@@ -372,14 +372,7 @@ export default function MapaSitios({ onBack }: { onBack: () => void }) {
         </main>
       )}
       {dialogo && editable && (
-        <PuntosCarroMapa
-          division={division}
-          carroInicial={dialogo.carro}
-          puntos={puntos}
-          conUbicacion={conUbicacion}
-          onCambiado={() => setVersionPuntos(v => v + 1)}
-          onCerrar={() => setDialogo(null)}
-        />
+        <PuntosCarroMapa division={division} carroInicial={dialogo.carro} onCerrar={() => setDialogo(null)} />
       )}
     </div>
   );

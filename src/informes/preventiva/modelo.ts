@@ -2,7 +2,7 @@
 // La estructura sigue el informe de referencia "Reporte_mantencion_preventiva_LTE_CMF_09_11-10-2026"
 // (mismas secciones, mismas leyendas y mismo orden de fotos).
 import { uid } from '../../lib/fotos';
-import { coordenadasPorCarro } from '../../datos/sitiosMapa';
+import { coordenadasDeCarros } from '../../datos/carrosMapa';
 
 /**
  * Cómo se muestra la foto en el Word:
@@ -328,13 +328,15 @@ export const bitacoraDefecto = (sitio: string, sector: string, secciones: Seccio
 ];
 
 /** Coordenadas conocidas de cada sitio (las nuevas que se escriban quedan guardadas en el equipo). */
-export const COORDENADAS_CONOCIDAS: Record<string, string> = {
-  // Las del mapa de sitios (datos/sitiosMapa.ts); las de los reportes originales mandan sobre ellas.
-  ...coordenadasPorCarro(),
-  LTE_CMF_09: '-26.254449, -69.540413',
-  // LTE_11 (= LTE_CMF_11) toma la ubicación actual del mapa; la de Ventiladores 3 era una anterior.
-  LTE_CMM_11: '-26.162619, -69.334636',
-};
+export function coordenadasConocidas(): Record<string, string> {
+  return {
+    // Las del mapa de sitios (fijas y las corregidas desde la app); las de los reportes originales mandan sobre ellas.
+    ...coordenadasDeCarros(),
+    LTE_CMF_09: '-26.254449, -69.540413',
+    // LTE_11 (= LTE_CMF_11) toma la ubicación actual del mapa; la de Ventiladores 3 era una anterior.
+    LTE_CMM_11: '-26.162619, -69.334636',
+  };
+}
 
 /** Nombre sin el punto final ("Max Diaz." → "Max Diaz"), como aparece en el informe. */
 export const sinPunto = (t: string) => t.trim().replace(/\.+$/, '').trim();

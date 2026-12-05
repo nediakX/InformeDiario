@@ -1,14 +1,14 @@
 // Panel principal · vista previa del Mapa de sitios: los carros sobre la imagen satelital, con el
 // color de su reportabilidad de GG. Es solo para mirar: al tocarla se abre el mapa completo.
 // Si la división aún no tiene coordenadas de sus carros, muestra la mina y avisa que faltan.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './mapaSitios.css';
 import { ChevronRight, Map as MapIcon, MapPinOff } from 'lucide-react';
 import { useSesion } from '../auth/sesion';
 import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
-import { combinarPuntos, listarPuntosCarro, type PuntoCarro } from '../datos/carrosMapa';
+import { sitiosDeMapa, useFilasCarros } from '../datos/carrosMapa';
 import type { EstadoGG } from '../datos/analisisGG';
 import { useGGSitios } from './useGGSitios';
 
@@ -17,14 +17,9 @@ const corto = (codigo: string) => codigo.replace(/^LIGHT_LTE_/, 'LIGHT_').replac
 export default function MiniMapaSitios({ onAbrir }: { onAbrir: () => void }) {
   const { division } = useSesion();
   const datos = SITIOS_MAPA[division];
-  // Puntos agregados desde la app (tabla carros_mapa), igual que en el mapa completo.
-  const [puntos, setPuntos] = useState<PuntoCarro[]>([]);
-  useEffect(() => {
-    let vivo = true;
-    listarPuntosCarro(division).then(p => { if (vivo) setPuntos(p); }).catch(() => { if (vivo) setPuntos([]); });
-    return () => { vivo = false; };
-  }, [division]);
-  const sitios = useMemo(() => combinarPuntos(datos?.sitios ?? [], puntos), [datos, puntos]);
+  // Carros de la división (tabla carros_mapa), igual que en el mapa completo.
+  const filas = useFilasCarros(division);
+  const sitios = useMemo(() => sitiosDeMapa(division, filas), [division, filas]);
   const pendientes = useMemo(() => carrosSinUbicacion(division, sitios), [division, sitios]);
   // Todos los carros (con y sin coordenadas) para el conteo de la reportabilidad de GG.
   const todos = useMemo(() => [...sitios, ...pendientes.map(codigo => ({ codigo }))], [sitios, pendientes]);
