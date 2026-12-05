@@ -127,14 +127,7 @@ export const ORDEN_COMPLETO: BloqueInicio[] = ['turno', 'hoy', 'revisar', 'docum
  *  Solo cambian los accesos rápidos de cada rol (Andina usa la mantención preventiva y no tiene presentaciones
  *  ni tabla de mantenimiento); permisos y datos no cambian. Andina trabaja solo el Turno Día. */
 const conAccesosAndina = (rol: Rol, accesos: IdTarea[]): DisenoInicio => ({ ...DISENO_INICIO[rol], accesos });
-export const DISENO_INICIO_ANDINA: Record<Rol, DisenoInicio> = {
-  tecnico: conAccesosAndina('tecnico', ['checklist', 'gg', 'preventiva', 'falla', 'borradores']),
-  experto_sso: conAccesosAndina('experto_sso', ['checklist', 'gg', 'impresion', 'falla', 'borradores']),
-  electrico: conAccesosAndina('electrico', ['falla', 'mantenimiento', 'checklist', 'borradores']),
-  electromecanico: conAccesosAndina('electromecanico', ['gg', 'mantenimiento', 'preventiva', 'checklist', 'borradores']),
-  supervisor: conAccesosAndina('supervisor', ['gg', 'cierre', 'impresion', 'preventiva', 'borradores']),
-  lider_tecnico: conAccesosAndina('lider_tecnico', ['gg', 'cierre', 'impresion', 'preventiva', 'borradores']),
-  ingeniero_especialista: conAccesosAndina('ingeniero_especialista', ['gg', 'cierre', 'impresion', 'preventiva', 'borradores']),
-  jefe: conAccesosAndina('jefe', ['cierre', 'impresion', 'checklist', 'gg', 'borradores']),
-  contrato: conAccesosAndina('contrato', ['admin', 'cierre', 'impresion', 'gg', 'borradores']),
-};
+// Andina usa los mismos accesos por rol que El Salvador (se pueden cambiar por división desde el panel).
+export const DISENO_INICIO_ANDINA: Record<Rol, DisenoInicio> = Object.fromEntries(
+  (Object.keys(DISENO_INICIO) as Rol[]).map(r => [r, conAccesosAndina(r, [...DISENO_INICIO[r].accesos])]),
+) as Record<Rol, DisenoInicio>;
