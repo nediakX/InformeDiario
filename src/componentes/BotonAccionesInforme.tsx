@@ -84,7 +84,7 @@ export default function BotonAccionesInforme({
               </button>
             )
           ) : enNube ? (
-            <>
+            <div className="flex flex-col gap-2 border-t border-[#DCE1E6] pt-2">
               {avisar && (
                 <p className="max-w-[230px] px-2 text-[11px] leading-snug text-green-800">
                   <strong>{textoFaltan}.</strong> Si esas no aplican, ya puedes finalizar el informe.
@@ -97,7 +97,7 @@ export default function BotonAccionesInforme({
               >
                 <CheckCircle2 size={16} /> Finalizar informe
               </button>
-            </>
+            </div>
           ) : (
             <p className="max-w-[220px] px-2 pb-1 text-[11px] text-gray-500">
               Para finalizar, primero guarda el informe cargando la primera foto.

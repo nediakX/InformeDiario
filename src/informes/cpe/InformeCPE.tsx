@@ -475,9 +475,7 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
                   </>
                 ) : fotosCompletas ? (
                   <span className="inline-flex items-center gap-1 font-bold text-green-700"><CheckCircle2 size={12} /> Finalizado</span>
-                ) : (
-                  <button type="button" onClick={() => void alternarFinalizado()} className="inline-flex items-center gap-1 font-bold text-green-700 underline hover:text-green-800"><CheckCircle2 size={12} /> Finalizar informe</button>
-                )}
+                ) : null}
               </>
             ) : <span>Se guarda solo (en la nube) apenas indiques el equipo.</span>}
           </div>
