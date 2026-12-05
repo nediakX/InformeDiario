@@ -76,6 +76,15 @@ export const IDS_TAREA = [
   'borradores', 'archivoDocumentos', 'recuperar', 'admin',
 ] as const;
 export type IdTarea = (typeof IDS_TAREA)[number];
+/** Nombre de cada acceso directo (para la pestaña "Accesos" del panel de administración). */
+export const ETIQUETA_TAREA: Record<IdTarea, string> = {
+  checklist: 'Checklist de camioneta', gg: 'Reporte GG', tablaMantenimiento: 'Tabla de mantenimiento', baterias: 'Baterías',
+  impresion: 'Impresión', mapa: 'Mapa de sitios', cierre: 'Cierre', presentacion: 'Presentación de turno',
+  presentacionFds: 'Presentación FDS', preventiva: 'Mantenimiento preventivo', falla: 'Falla de carro',
+  mantenimiento: 'Mantenimiento de generador', cpePreinstalacion: 'CPE preinstalación', cpeInstalacion: 'CPE instalación',
+  cpeDesinstalacion: 'CPE desinstalación', cpeFalla: 'CPE falla', borradores: 'Borradores', archivoDocumentos: 'Archivo de documentos',
+  recuperar: 'Recuperar', admin: 'Administración',
+};
 export const esIdTarea = (v: unknown): v is IdTarea => typeof v === 'string' && (IDS_TAREA as readonly string[]).includes(v);
 
 /** Máximo de accesos rápidos en el inicio (los del rol y los que elija cada cuenta). */
@@ -105,7 +114,7 @@ export const DISENO_INICIO: Record<Rol, DisenoInicio> = {
   electromecanico: { principal: ['generadores', 'mantencionGG', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['gg', 'tablaMantenimiento', 'baterias', 'borradores', 'mantenimiento', 'checklist'] },
   supervisor: { principal: ['generadores', 'mantencionTurnos', 'documentacion', 'revisar', 'mapa'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
   // El líder técnico hace los informes CPE: van primero (en Andina no hay CPE y siguen los demás).
-  lider_tecnico: { principal: ['cpe', 'generadores', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['cpePreinstalacion', 'cpeInstalacion', 'cpeDesinstalacion', 'cpeFalla', 'borradores', 'gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva'] },
+  lider_tecnico: { principal: ['cpe', 'generadores', 'mapa'], lateral: ['accesos', 'turnoMini'], accesos: ['cpePreinstalacion', 'cpeInstalacion', 'cpeDesinstalacion', 'cpeFalla', 'borradores', 'gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'mantenimiento'] },
   ingeniero_especialista: { principal: ['cpe', 'generadores', 'documentacion'], lateral: ['turnoMini', 'accesos'], accesos: ['gg', 'tablaMantenimiento', 'impresion', 'cierre', 'presentacion', 'presentacionFds', 'preventiva', 'borradores'] },
   jefe: { principal: ['documentacion', 'turno', 'revisar'], lateral: ['generadoresMini', 'accesos', 'mapa'], accesos: ['cierre', 'presentacion', 'presentacionFds', 'impresion', 'gg', 'tablaMantenimiento', 'borradores'] },
   contrato: { principal: ['contrato', 'turno', 'mapa'], lateral: ['generadoresMini', 'accesos'], accesos: ['admin', 'cierre', 'presentacion', 'presentacionFds', 'gg', 'tablaMantenimiento', 'borradores'] },

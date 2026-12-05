@@ -227,6 +227,12 @@ export async function cambiarFaenaUsuario(id: string, faena: Faena) {
   if (error) throw error;
 }
 
+/** Reemplaza los accesos directos extra de una cuenta (se suman a los de su rol). */
+export async function guardarAccesosExtra(id: string, accesos: string[]) {
+  const { error } = await supabase.from('perfiles').update({ accesos_extra: accesos }).eq('id', id);
+  if (error) throw error;
+}
+
 /** Rol de la persona (ordena su inicio; supervisor/jefe corrigen reportes de GG). null = automático. */
 export async function cambiarRolUsuario(id: string, rol: string | null) {
   const { error } = await supabase.from('perfiles').update({ rol }).eq('id', id);

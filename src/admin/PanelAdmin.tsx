@@ -7,7 +7,7 @@
 //  - Sistema: uso de almacenamiento frente al plan de Supabase y limpieza de fotos huérfanas.
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BarChart3, Fuel, HardDrive, History, ListChecks, Loader2, RefreshCw, Users, Wifi, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, BarChart3, Fuel, HardDrive, History, KeyRound, ListChecks, Loader2, RefreshCw, Users, Wifi, type LucideIcon } from 'lucide-react';
 import logoPsinet from '../assets/logo_psinet.png';
 import logoEdificio from '../assets/LogoEdificio.png';
 import { supabase } from '../lib/supabase';
@@ -26,6 +26,7 @@ import Actividad from './Actividad';
 import Sistema from './Sistema';
 import Generadores from './Generadores';
 import ListasConfig from './ListasConfig';
+import AccesosUsuarios from './AccesosUsuarios';
 import ActividadesInformes from './ActividadesInformes';
 import { estadoConexion, usePresenciaAdmin } from './presencia';
 import type { PestanaAdmin } from '../app/rutas';
@@ -88,6 +89,7 @@ export default function PanelAdmin({ onBack, pestana, onPestanaChange }: {
     { valor: 'actividades', etiqueta: 'Actividades', Icono: ListChecks },
     { valor: 'generadores', etiqueta: 'Generadores', Icono: Fuel },
     { valor: 'listas', etiqueta: 'Listas', Icono: ListChecks },
+    { valor: 'accesos', etiqueta: 'Accesos', Icono: KeyRound },
     { valor: 'en-linea', etiqueta: 'En línea', Icono: Wifi, badge: enLineaAhora, badgeClase: 'admin-badge--ok' },
     { valor: 'usuarios', etiqueta: 'Usuarios', Icono: Users, badge: pendientesAprobacion },
     { valor: 'actividad', etiqueta: 'Bitácora', Icono: History },
@@ -154,6 +156,8 @@ export default function PanelAdmin({ onBack, pestana, onPestanaChange }: {
           <Generadores />
         ) : pestana === 'listas' ? (
           <ListasConfig />
+        ) : pestana === 'accesos' ? (
+          datos ? <AccesosUsuarios perfiles={datos.perfiles} /> : cargando && <Cargando />
         ) : pestana === 'en-linea' ? (
           datos ? <EnLinea perfiles={datos.perfiles} filas={presencia.filas} ahora={presencia.ahora} /> : cargando && <Cargando />
         ) : pestana === 'usuarios' ? (
