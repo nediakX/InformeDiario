@@ -70,25 +70,46 @@ export default function AccesosRoles() {
         </select>
       </label>
 
+      <p className="text-xs text-gray-600 mb-2">
+        Cada casilla marcada da acceso directo a ese rol. Mientras se guarda un cambio, todas las casillas y botones de esta pestaña quedan bloqueados.
+      </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {IDS_TAREA.map(id => (
           <label key={id} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={elegidos.includes(id)} disabled={guardando} onChange={() => alternar(id)} />
+            <input
+              type="checkbox"
+              checked={elegidos.includes(id)}
+              disabled={guardando}
+              onChange={() => alternar(id)}
+              title={`${elegidos.includes(id) ? 'Quitar' : 'Dar'} el acceso a ${ETIQUETA_TAREA[id]} para ${ETIQUETA_ROL[rol]}`}
+            />
             <span>{ETIQUETA_TAREA[id]}</span>
           </label>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mt-4">
-        <button type="button" className="text-sm underline" disabled={guardando} onClick={restaurarRol}>
-          Usar los de fábrica para este rol
+        <button
+          type="button"
+          className="text-sm underline disabled:opacity-50"
+          disabled={guardando}
+          onClick={restaurarRol}
+          title={`Vuelve la lista de ${ETIQUETA_ROL[rol]} a la de fábrica, en El Salvador y Andina. Se guarda de inmediato.`}
+        >
+          Volver {ETIQUETA_ROL[rol]} a los accesos de fábrica
         </button>
-        <button type="button" className="text-sm underline" disabled={guardando} onClick={() => void restaurarTodos()}>
-          Restaurar todos los roles
+        <button
+          type="button"
+          className="text-sm underline disabled:opacity-50"
+          disabled={guardando}
+          onClick={() => void restaurarTodos()}
+          title="Vuelve los accesos de todos los roles a los de fábrica, en El Salvador y Andina. Pide confirmación antes."
+        >
+          Volver todos los roles a los accesos de fábrica
         </button>
       </div>
-      {guardando && <p className="text-sm mt-3">Guardando…</p>}
-      {mensaje && <p className="text-sm mt-3">{mensaje}</p>}
+      {guardando && <p className="text-sm mt-3" role="status">Guardando… las casillas y los botones quedan bloqueados hasta terminar.</p>}
+      {mensaje && <p className="text-sm mt-3" role="status">{mensaje}</p>}
     </TarjetaGrafico>
   );
 }
