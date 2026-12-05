@@ -30,7 +30,7 @@ import { SITIOS_MAPA, carrosSinUbicacion } from '../datos/sitiosMapa';
 const MiniMapaSitios = lazy(() => import('./MiniMapaSitios'));
 import { esEncargadoCPE } from '../datos/permisosInforme';
 import { PorRevisar, ResumenCPE, ResumenContrato, ResumenDocumentacion, type FilaDocumento } from './BloquesRol';
-import { DISENO_INICIO, DISENO_INICIO_ANDINA, ETIQUETA_CORTA_ROL, ETIQUETA_ROL, MAX_ACCESOS_RAPIDOS, ORDEN_COMPLETO, ROLES_INICIO, esIdTarea, esRolInicio, rolDePersona, type BloqueInicio, type IdTarea, type Rol } from '../datos/roles';
+import { DISENO_INICIO, DISENO_INICIO_ANDINA, ETIQUETA_CORTA_ROL, ETIQUETA_ROL, MAX_ACCESOS_RAPIDOS, ORDEN_COMPLETO, ROLES_INICIO, esRolInicio, rolDePersona, type BloqueInicio, type IdTarea, type Rol } from '../datos/roles';
 
 type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
 /** Rol con que el administrador está viendo el inicio (vista previa), mientras la pestaña siga abierta. */
@@ -358,9 +358,7 @@ export default function Dashboard({
 
   // Opciones que se pueden anclar (las de "Todas las opciones" que la persona puede usar) y las que se ven.
   const disponibles = GRUPOS_OPCIONES.flatMap(g => g.ids).filter(id => tareas[id]);
-  // Accesos extra asignados a la persona por un administrador (no aplican en la vista previa de otro rol).
-  const accesosExtra = enVistaPrevia ? [] : (perfil.accesos_extra ?? []).filter(esIdTarea);
-  const accesosRol = accesosDelRol([...new Set<IdTarea>([...diseno.accesos, ...accesosExtra])], id => Boolean(tareas[id]));
+  const accesosRol = accesosDelRol(diseno.accesos, id => Boolean(tareas[id]));
   // En la vista previa van los accesos que trae el rol (los que elija cada persona son de su cuenta).
   const accesosVisibles = elegidos && !enVistaPrevia ? elegidos.filter(id => tareas[id]).slice(0, MAX_ACCESOS_RAPIDOS) : accesosRol;
   const guardarAccesos = (ids: IdTarea[] | null) => {

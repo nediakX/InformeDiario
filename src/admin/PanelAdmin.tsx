@@ -26,7 +26,7 @@ import Actividad from './Actividad';
 import Sistema from './Sistema';
 import Generadores from './Generadores';
 import ListasConfig from './ListasConfig';
-import AccesosUsuarios from './AccesosUsuarios';
+import AccesosRoles from './AccesosRoles';
 import ActividadesInformes from './ActividadesInformes';
 import { estadoConexion, usePresenciaAdmin } from './presencia';
 import type { PestanaAdmin } from '../app/rutas';
@@ -157,7 +157,7 @@ export default function PanelAdmin({ onBack, pestana, onPestanaChange }: {
         ) : pestana === 'listas' ? (
           <ListasConfig />
         ) : pestana === 'accesos' ? (
-          datos ? <AccesosUsuarios perfiles={datos.perfiles} /> : cargando && <Cargando />
+          <AccesosRoles />
         ) : pestana === 'en-linea' ? (
           datos ? <EnLinea perfiles={datos.perfiles} filas={presencia.filas} ahora={presencia.ahora} /> : cargando && <Cargando />
         ) : pestana === 'usuarios' ? (

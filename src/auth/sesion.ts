@@ -32,8 +32,6 @@ export interface Perfil {
   fecha_nacimiento?: string | null;
   /** Rol asignado por un administrador (vacío = automático, según el cargo del listado de trabajadores). */
   rol?: string | null;
-  /** Accesos directos extra asignados por un administrador (además de los de su rol). */
-  accesos_extra?: string[] | null;
 }
 
 export interface SesionValor {
