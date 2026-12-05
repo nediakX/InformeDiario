@@ -239,6 +239,10 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
               <button type="button" onClick={() => void d.alternarFinalizado()} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
                 <RotateCcw size={14} /> Reabrir informe
               </button>
+            ) : d.estadoEnLista && d.estadoEnLista !== 'finalizado' ? (
+              <button type="button" onClick={() => void d.alternarFinalizado()} className="btn-outline text-green-700 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-green-50 flex items-center gap-1.5">
+                <CheckCircle2 size={14} /> Finalizar informe
+              </button>
             ) : null}
             <button type="button" onClick={() => goToNewInforme()} className="bg-[#0E4660] text-white px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#0a3549] flex items-center gap-1.5">
               <Plus size={14} /> Nuevo informe

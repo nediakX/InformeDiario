@@ -519,7 +519,11 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
                   </>
                 ) : fotosCompletas ? (
                   <span className="inline-flex items-center gap-1 font-bold text-green-700"><CheckCircle2 size={12} /> Finalizado</span>
-                ) : null}
+                ) : (
+                  <button type="button" onClick={() => void alternarFinalizado()} className="inline-flex items-center gap-1 font-bold text-green-700 hover:text-green-800 underline">
+                    <CheckCircle2 size={12} /> Finalizar informe
+                  </button>
+                )}
               </>
             ) : (
               <span>Se guarda como borrador (nube) apenas cargues la primera foto.</span>

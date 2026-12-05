@@ -365,7 +365,9 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
                   </>
                 ) : fotosCompletas ? (
                   <span className="inline-flex items-center gap-1 font-bold text-green-700"><CheckCircle2 size={12} /> Finalizado</span>
-                ) : null}
+                ) : (
+                  <button type="button" onClick={() => void alternarFinalizado()} className="inline-flex items-center gap-1 font-bold text-green-700 underline hover:text-green-800"><CheckCircle2 size={12} /> Finalizar informe</button>
+                )}
               </>
             ) : <span>Se guarda solo (en la nube) apenas cargues la primera foto.</span>}
           </div>
