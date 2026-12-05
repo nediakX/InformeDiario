@@ -810,11 +810,11 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
         </fieldset>
 
         {/* Action Button */}
-        <div className="action-zone">
+        <div className="action-zone flex flex-col sm:flex-row gap-3">
           <button
             onClick={() => void generarDocumento()}
             disabled={isGenerating}
-            className="btn-primary-field w-full text-white py-3.5 px-6 font-bold text-base rounded-md disabled:!bg-[#9fb3bd] disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="btn-primary-field w-full flex-1 text-white py-3.5 px-6 font-bold text-base rounded-md disabled:!bg-[#9fb3bd] disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {isGenerating ? (
               <>
@@ -823,6 +823,15 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
               </>
             ) : "Generar documento Word"}
           </button>
+          {!d.soloLectura && (d.finalizadoEn ? (
+            <button type="button" onClick={() => void d.alternarFinalizado()} className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-md border-2 border-[#0E4660] px-6 py-3.5 text-base font-bold text-[#0E4660] hover:bg-[#d5e7f8]">
+              <RotateCcw size={18} /> Reabrir informe
+            </button>
+          ) : d.estadoEnLista && d.estadoEnLista !== 'finalizado' ? (
+            <button type="button" onClick={() => void d.alternarFinalizado()} className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-md border-2 border-green-600 bg-white px-6 py-3.5 text-base font-bold text-green-700 hover:bg-green-50">
+              <CheckCircle2 size={18} /> Finalizar informe
+            </button>
+          ) : null)}
         </div>
 
         <p className="text-center text-gray-500 text-xs mt-4">
