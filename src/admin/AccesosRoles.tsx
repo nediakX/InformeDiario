@@ -61,7 +61,7 @@ export default function AccesosRoles() {
   return (
     <TarjetaGrafico
       titulo="Accesos por rol"
-      subtitulo="Cada casilla se guarda al marcarla y se aplica a todas las personas con ese rol. Las cuentas de administrador ven todo."
+      subtitulo="Cada casilla se guarda al marcarla y se aplica a todas las personas con ese rol, en El Salvador y en Andina. Las cuentas de administrador ven todo."
     >
       <label className="block mb-3">
         <span className="text-sm font-semibold">Rol</span>

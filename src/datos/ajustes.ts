@@ -28,19 +28,23 @@ const DEFECTO_ACCESOS_ROL: Record<Division, Record<Rol, IdTarea[]>> = {
   andina: copiaAccesos(DISENO_INICIO_ANDINA),
 };
 type AccesosPorRol = Partial<Record<Rol, IdTarea[]>>;
-const accesosRolPorDivision = new Map<Division, AccesosPorRol>();
+// Los accesos por rol son comunes a todas las divisiones: se guardan una sola vez (en El Salvador)
+// y Andina usa los mismos.
+const DIVISION_ACCESOS: Division = 'el_salvador';
+let accesosRolGuardados: AccesosPorRol = {};
 
 /** Accesos directos vigentes de un rol (los guardados o los de fábrica). */
-export const accesosRolVigentes = (division: Division, rol: Rol): IdTarea[] =>
-  [...(accesosRolPorDivision.get(division)?.[rol] ?? DEFECTO_ACCESOS_ROL[division][rol])];
+export const accesosRolVigentes = (_division: Division, rol: Rol): IdTarea[] =>
+  [...(accesosRolGuardados[rol] ?? DEFECTO_ACCESOS_ROL[DIVISION_ACCESOS][rol])];
 /** Accesos directos de fábrica de un rol. */
-export const accesosRolDefecto = (division: Division, rol: Rol): IdTarea[] => [...DEFECTO_ACCESOS_ROL[division][rol]];
+export const accesosRolDefecto = (_division: Division, rol: Rol): IdTarea[] => [...DEFECTO_ACCESOS_ROL[DIVISION_ACCESOS][rol]];
 
-/** Escribe los accesos vigentes en el diseño de inicio que usa el panel (reemplaza el objeto del rol). */
-function aplicarAccesosRol(division: Division) {
-  const diseno = division === 'andina' ? DISENO_INICIO_ANDINA : DISENO_INICIO;
-  for (const rol of Object.keys(diseno) as Rol[]) {
-    diseno[rol] = { ...diseno[rol], accesos: accesosRolVigentes(division, rol) };
+/** Escribe los accesos vigentes en el diseño de inicio de ambas divisiones (reemplaza el objeto de cada rol). */
+function aplicarAccesosRol() {
+  for (const diseno of [DISENO_INICIO, DISENO_INICIO_ANDINA]) {
+    for (const rol of Object.keys(diseno) as Rol[]) {
+      diseno[rol] = { ...diseno[rol], accesos: accesosRolVigentes(DIVISION_ACCESOS, rol) };
+    }
   }
 }
 
@@ -152,7 +156,6 @@ function aplicarTodo(division: Division) {
     if (!def.divisiones.includes(division)) continue;
     def.aplicar(division, listaVigente(division, def.clave));
   }
-  aplicarAccesosRol(division);
   const p = parametrosVigentes(division);
   fijarParametrosMantencion(p);
   fijarHoraCierreNoche(p.horaCierreNoche);
@@ -167,11 +170,8 @@ export async function cargarAjustes(division: Division): Promise<void> {
   if (error) throw error;
   const mapa = new Map<string, string[]>();
   let parametros: ParametrosApp = PARAMETROS_DEFECTO;
-  let accesos: AccesosPorRol = {};
   for (const fila of data ?? []) {
-    if (fila.clave === 'accesos_roles') {
-      accesos = leerAccesosRol(fila.valor);
-    } else if (fila.clave === 'parametros') {
+    if (fila.clave === 'parametros') {
       const v = fila.valor as Partial<ParametrosApp> | null;
       const candidatos: ParametrosApp = { ...PARAMETROS_DEFECTO, ...(v ?? {}) };
       // Si los valores guardados no cuadran, se usan los de fábrica (así nunca queda una configuración rota).
@@ -181,8 +181,17 @@ export async function cargarAjustes(division: Division): Promise<void> {
     }
   }
   guardadoPorDivision.set(division, mapa);
-  accesosRolPorDivision.set(division, accesos);
+  // Los accesos por rol vienen de la división común (El Salvador), también para Andina.
+  const { data: filaAcc, error: errorAcc } = await supabase
+    .from(AJUSTES_TABLE)
+    .select('valor')
+    .eq('division', DIVISION_ACCESOS)
+    .eq('clave', 'accesos_roles')
+    .maybeSingle();
+  if (errorAcc) throw errorAcc;
+  accesosRolGuardados = leerAccesosRol(filaAcc?.valor);
   parametrosPorDivision.set(division, parametros);
+  aplicarAccesosRol();
   aplicarTodo(division);
   avisar();
 }
@@ -227,14 +236,14 @@ export async function restaurarParametros(division: Division): Promise<void> {
 export async function guardarAccesosRol(division: Division, accesos: Record<Rol, IdTarea[]>): Promise<void> {
   const { error } = await supabase
     .from(AJUSTES_TABLE)
-    .upsert({ division, clave: 'accesos_roles', valor: accesos, actualizado_en: new Date().toISOString() }, { onConflict: 'division,clave' });
+    .upsert({ division: DIVISION_ACCESOS, clave: 'accesos_roles', valor: accesos, actualizado_en: new Date().toISOString() }, { onConflict: 'division,clave' });
   if (error) throw error;
   await cargarAjustes(division);
 }
 
 /** Vuelve los accesos de todos los roles de la división a los de fábrica. */
 export async function restaurarAccesosRol(division: Division): Promise<void> {
-  const { error } = await supabase.from(AJUSTES_TABLE).delete().eq('division', division).eq('clave', 'accesos_roles');
+  const { error } = await supabase.from(AJUSTES_TABLE).delete().eq('division', DIVISION_ACCESOS).eq('clave', 'accesos_roles');
   if (error) throw error;
   await cargarAjustes(division);
 }
