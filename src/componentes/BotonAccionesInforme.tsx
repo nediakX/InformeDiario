@@ -31,6 +31,17 @@ export default function BotonAccionesInforme({
   const [abierto, setAbierto] = useState(false);
   // Aviso de "se puede finalizar": solo si falta poco, ya está en la nube y se puede editar.
   const avisar = !soloLectura && !finalizado && enNube && casiCompleto(fotos);
+  // El aviso aparece unos segundos cada vez que se cumple la condición, y luego se oculta.
+  const [avisoExpirado, setAvisoExpirado] = useState(false);
+  useEffect(() => {
+    if (!avisar) return;
+    const temporizador = setTimeout(() => setAvisoExpirado(true), 6000);
+    return () => {
+      clearTimeout(temporizador);
+      setAvisoExpirado(false);
+    };
+  }, [avisar]);
+  const avisoVisible = avisar && !avisoExpirado;
   const faltan = fotos ? fotos.total - fotos.llenas : 0;
   const textoFaltan = `${faltan === 1 ? 'Falta 1 foto' : `Faltan ${faltan} fotos`} (${fotos?.llenas ?? 0} de ${fotos?.total ?? 0})`;
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -112,7 +123,7 @@ export default function BotonAccionesInforme({
         </div>
       )}
 
-      {avisar && !abierto && (
+      {avisoVisible && !abierto && (
         <button
           type="button"
           onClick={() => setAbierto(true)}
@@ -131,7 +142,7 @@ export default function BotonAccionesInforme({
         title="Exportar o finalizar el informe"
         className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#0E4660] text-white shadow-lg hover:bg-[#0a3549] active:scale-95"
       >
-        {avisar && !abierto && <span className="absolute -right-0.5 -top-0.5 h-4 w-4 rounded-full border-2 border-white bg-green-500 animate-pulse" aria-hidden="true" />}
+        {avisoVisible && !abierto && <span className="absolute -right-0.5 -top-0.5 h-4 w-4 rounded-full border-2 border-white bg-green-500 animate-pulse" aria-hidden="true" />}
         {exportando ? <Loader2 size={22} className="animate-spin" /> : abierto ? <X size={22} /> : <FileDown size={22} />}
       </button>
     </div>
