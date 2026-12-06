@@ -5,7 +5,7 @@ import { AlertOctagon, AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, C
 import { useSesion } from '../auth/sesion';
 import { hoyLocalISO, sumarDias } from '../datos/fechas';
 import { EVENTO_GG, SITIOS_GG, pendientesGG, suscribirReportesGG, todosLosReportesGG, type ReporteGG } from '../datos/reportesGG';
-import { analizarGeneradores, esNoRealizada, valorGG, type EstadoGG, type SitioGG } from '../datos/analisisGG';
+import { analizarGeneradores, valorGG, type EstadoGG, type SitioGG } from '../datos/analisisGG';
 import { configDivision, type Division } from '../datos/divisiones';
 
 /** Ubicación del carro de un sitio ("LTE_CMF_01" → "Bloquera"; "LTE_CM_MMOO_01" usa la del carro MMOO_01). */
@@ -78,7 +78,6 @@ function Tarjeta({ s, dato, desde, onAbrir, ubicacion }: { s: SitioGG; dato: Dat
   // Reportabilidad "no realizada": ninguna medición y el motivo queda en observaciones.
   // Solo el reporte de hoy explica el estado: de otros días el sitio queda pendiente.
   const esDeHoy = !!u && u.fecha === hoyLocalISO();
-  const noRealizada = esDeHoy && esNoRealizada(u!);
   const observacion = esDeHoy ? (u!.observaciones?.trim() || '') : '';
   return (
     <button type="button" className={`dash-gg-sitio dash-gg-sitio--${s.estado}`} onClick={onAbrir}
@@ -89,11 +88,8 @@ function Tarjeta({ s, dato, desde, onAbrir, ubicacion }: { s: SitioGG; dato: Dat
         {pendienteHoy ? <Clock3 size={12} aria-hidden="true" /> : <Icono size={12} aria-hidden="true" />}
         <span>{s.alertas[0]?.corto ?? (pendienteHoy ? 'Pendiente hoy' : texto)}</span>
       </span>
-      {/* El estado "No realizada" ya aparece arriba: aquí solo va el motivo, si lo hay. */}
-      {noRealizada && observacion && (
-        <span className="dash-gg-sitio__obs" title={observacion}>{observacion}</span>
-      )}
-      {!noRealizada && observacion && (
+      {/* El estado "No realizada" ya aparece arriba: aquí solo va la observación, si la hay. */}
+      {observacion && (
         <span className="dash-gg-sitio__obs" title={observacion}>{observacion}</span>
       )}
       <span className="dash-gg-sitio__fila">
