@@ -33,8 +33,8 @@ export default function MantencionPorTurno() {
       {!error && !estados && <p className="text-sm text-gray-500">Cargando…</p>}
 
       {estados && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {estados.map(e => {
+        <div className="grid gap-3">
+          {estados.filter(e => e.desde <= hoy && hoy <= e.hasta).map(e => {
             const completo = e.quedan.length === 0;
             return (
               <div key={e.letra} className="rounded-lg border border-[#DCE1E6] bg-white p-3">
