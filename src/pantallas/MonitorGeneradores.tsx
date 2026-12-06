@@ -89,11 +89,12 @@ function Tarjeta({ s, dato, desde, onAbrir, ubicacion }: { s: SitioGG; dato: Dat
         {pendienteHoy ? <Clock3 size={12} aria-hidden="true" /> : <Icono size={12} aria-hidden="true" />}
         <span>{s.alertas[0]?.corto ?? (pendienteHoy ? 'Pendiente hoy' : texto)}</span>
       </span>
-      {(noRealizada || observacion) && (
-        <span className="dash-gg-sitio__obs" title={observacion}>
-          {noRealizada && <b className="dash-gg-sitio__norealizada">No realizada</b>}
-          {noRealizada && observacion ? ' · ' : ''}{observacion}
-        </span>
+      {/* El estado "No realizada" ya aparece arriba: aquí solo va el motivo, si lo hay. */}
+      {noRealizada && observacion && (
+        <span className="dash-gg-sitio__obs" title={observacion}>{observacion}</span>
+      )}
+      {!noRealizada && observacion && (
+        <span className="dash-gg-sitio__obs" title={observacion}>{observacion}</span>
       )}
       <span className="dash-gg-sitio__fila">
         <span className="dash-gg-sitio__valor">{valor != null ? `${dato === 'combustible' && u?.combustible ? u.combustible : fmt(valor)}${dato === 'combustible' ? '' : ` ${unidad}`}` : '—'}</span>
