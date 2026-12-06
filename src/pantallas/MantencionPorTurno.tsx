@@ -26,7 +26,6 @@ export default function MantencionPorTurno() {
     <section className="dash-mgg" aria-labelledby="dash-mant-turno-titulo">
       <div className="dash-gg__cabecera">
         <h2 id="dash-mant-turno-titulo" className="font-display">Mantención preventiva por turno</h2>
-        <span className="dash-gg__resumen">Cada turno debe hacer todos los sitios</span>
       </div>
 
       {error && <p className="text-sm text-gray-600">No se pudo cargar la mantención de esta semana.</p>}
