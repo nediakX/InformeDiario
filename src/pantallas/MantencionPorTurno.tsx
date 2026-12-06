@@ -43,12 +43,30 @@ export default function MantencionPorTurno() {
                 </div>
                 <p className={`mt-1 flex items-center gap-1.5 text-sm font-bold ${completo ? 'text-green-700' : 'text-[#7a5600]'}`}>
                   {completo ? <CheckCircle2 size={15} aria-hidden="true" /> : <AlertTriangle size={15} aria-hidden="true" />}
-                  {e.hechos} de {e.total} sitios hechos · {e.quedan.length} {e.quedan.length === 1 ? 'queda' : 'quedan'}
+                  {e.hechos} de {e.total} sitios
                 </p>
-                {!completo && (
-                  <p className="mt-2 text-xs leading-relaxed text-gray-600">
-                    <span className="font-bold">Quedan:</span> {e.quedan.join(', ')}
-                  </p>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E9EE]" aria-hidden="true">
+                  <div className="h-full rounded-full bg-green-600" style={{ width: `${e.total ? (e.hechos / e.total) * 100 : 0}%` }} />
+                </div>
+                {e.realizados.length > 0 && (
+                  <div className="mt-3">
+                    <p className="mb-1 text-xs font-semibold text-green-800">Hechos</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {e.realizados.map(s => (
+                        <span key={s} className="rounded-md bg-green-50 px-2 py-0.5 text-xs font-medium text-green-800 ring-1 ring-green-200">{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {e.quedan.length > 0 && (
+                  <div className="mt-3">
+                    <p className="mb-1 text-xs font-semibold text-[#7a5600]">Faltan</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {e.quedan.map(s => (
+                        <span key={s} className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-[#7a5600] ring-1 ring-amber-200">{s}</span>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             );

@@ -14,6 +14,8 @@ export interface EstadoTurnoMantencion {
   hasta: string;
   total: number;
   hechos: number;
+  /** Sitios de la lista que ya tienen mantención en esta semana. */
+  realizados: string[];
   /** Sitios de la lista que todavía no tienen mantención en esta semana. */
   quedan: string[];
 }
@@ -36,12 +38,14 @@ export function estadoMantencionPorTurno(
         .map(i => claveSitio(String((i.datos as Record<string, unknown>).sitio ?? ''))),
     );
     const quedan = sitios.filter(s => !hechosEnSemana.has(claveSitio(s)));
+    const realizados = sitios.filter(s => hechosEnSemana.has(claveSitio(s)));
     return {
       letra: semana.letra,
       desde: semana.inicio,
       hasta: semana.fin,
       total: sitios.length,
-      hechos: sitios.length - quedan.length,
+      hechos: realizados.length,
+      realizados,
       quedan,
     };
   });
