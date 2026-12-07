@@ -1108,6 +1108,13 @@ function repararIdsDuplicados(doc: Document) {
       usados.add(String(mayor));
     } else usados.add(id);
   }
+  // Filas de tabla clonadas (actividades, mantención): cada una necesita su propio rowId.
+  const filas = new Set<string>();
+  for (const e of Array.from(doc.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2014/main', 'rowId'))) {
+    const id = e.getAttribute('val') ?? '';
+    if (filas.has(id)) e.setAttribute('val', String(Math.floor(Math.random() * 4_000_000_000) + 1));
+    else filas.add(id);
+  }
   const guids = new Set<string>();
   for (const e of Array.from(doc.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2014/main', 'creationId'))) {
     const id = e.getAttribute('id') ?? '';
