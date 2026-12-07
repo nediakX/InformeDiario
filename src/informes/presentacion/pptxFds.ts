@@ -1093,6 +1093,29 @@ async function podarPartesHuerfanas(zip: JSZip) {
 }
 
 /** Genera la presentación de fin de semana. Devuelve el archivo .pptx listo para descargar y los avisos. */
+/** La plantilla trae identificadores de figuras repetidos en algunas láminas: PowerPoint confunde esas figuras
+ *  al editarlas. Se renumeran las repetidas (y se renuevan los creationId repetidos) sin cambiar nada visible. */
+function repararIdsDuplicados(doc: Document) {
+  const figuras = Array.from(doc.getElementsByTagNameNS(NS_P, 'cNvPr'));
+  let mayor = 0;
+  for (const e of figuras) mayor = Math.max(mayor, Number(e.getAttribute('id')) || 0);
+  const usados = new Set<string>();
+  for (const e of figuras) {
+    const id = e.getAttribute('id') ?? '';
+    if (usados.has(id)) {
+      mayor += 1;
+      e.setAttribute('id', String(mayor));
+      usados.add(String(mayor));
+    } else usados.add(id);
+  }
+  const guids = new Set<string>();
+  for (const e of Array.from(doc.getElementsByTagNameNS('http://schemas.microsoft.com/office/drawing/2014/main', 'creationId'))) {
+    const id = e.getAttribute('id') ?? '';
+    if (guids.has(id)) e.setAttribute('id', `{${crypto.randomUUID().toUpperCase()}}`);
+    else guids.add(id);
+  }
+}
+
 export async function generarPresentacionFds(datos: DatosFds): Promise<ResultadoPresentacion> {
   const respuesta = await fetch(plantillaUrl);
   if (!respuesta.ok) throw new Error('No se pudo cargar la plantilla de la presentación de fin de semana.');
@@ -1118,8 +1141,17 @@ export async function generarPresentacionFds(datos: DatosFds): Promise<Resultado
   await llenarCascada(ctx, await abrirLamina(ctx, LAMINA.conclusiones), datos.conclusiones, avisos, 'conclusiones', true);
 
   for (const lamina of ctx.laminas.values()) {
+    repararIdsDuplicados(lamina.doc);
     zip.file(`ppt/slides/slide${lamina.numero}.xml`, escribir(lamina.doc), { createFolders: false });
     zip.file(lamina.relsPath, escribir(lamina.rels), { createFolders: false });
+  }
+  // Las láminas que no se llenaron también llevan identificadores repetidos en la plantilla.
+  const abiertas = new Set(Array.from(ctx.laminas.values()).map(l => `ppt/slides/slide${l.numero}.xml`));
+  for (const nombre of Object.keys(zip.files)) {
+    if (!/^ppt\/slides\/slide\d+\.xml$/.test(nombre) || abiertas.has(nombre)) continue;
+    const doc = new DOMParser().parseFromString(await zip.file(nombre)!.async('string'), 'application/xml');
+    repararIdsDuplicados(doc);
+    zip.file(nombre, escribir(doc), { createFolders: false });
   }
   await numerarLayoutsUnicos(zip);
   await quitarSaltosARestos(zip);
