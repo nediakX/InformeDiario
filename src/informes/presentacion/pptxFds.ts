@@ -285,6 +285,13 @@ function textoCeldaDia(tc: Element, iso: string) {
   p.insertBefore(segunda, salto.nextSibling);
 }
 
+/** Deja una celda combinada (vMerge) sin texto. */
+function vaciarCelda(tc: Element) {
+  const parrafos = descendientes(tc, NS_A, 'p');
+  for (const extra of parrafos.slice(1)) extra.parentElement?.removeChild(extra);
+  if (parrafos[0]) for (const r of fragmentosDe(parrafos[0])) parrafos[0].removeChild(r);
+}
+
 function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: string[]) {
   const arbol = arbolDe(lamina);
   const tabla = descendientes(arbol, NS_A, 'tbl')[0];
@@ -325,32 +332,27 @@ function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: strin
   let indice = 0;
   grupos.forEach((grupo, k) => {
     const ref = bloques[k] ?? bloques[bloques.length - 1];
-    // Relleno de la celda del día de la primera fila: las filas siguientes del mismo día lo heredan
-    // (sin combinar, la plantilla dejaría esas celdas con el color de su propia fila).
-    let rellenoDia: Element | null = null;
     grupo.filas.forEach((fila, i) => {
       const tr = ref[Math.min(i, ref.length - 1)].cloneNode(true) as Element;
       const protoResponsable = hijos(ref[0], NS_A, 'tc')[2].cloneNode(true) as Element;
       tr.replaceChild(protoResponsable, hijos(tr, NS_A, 'tc')[2]);
       const celdas = hijos(tr, NS_A, 'tc');
-      // Sin celdas combinadas (PowerPoint no deja borrar filas de celdas combinadas): el día va en la primera
-      // fila de su grupo, y el responsable en la primera fila de cada tramo de igual responsable, como en la plantilla.
-      for (const celda of [celdas[0], celdas[2]]) {
-        celda.removeAttribute('rowSpan');
-        celda.removeAttribute('vMerge');
-      }
+      // Día: la primera fila lleva el nombre del día combinado; las demás quedan combinadas (vMerge).
       if (i === 0) {
+        celdas[0].removeAttribute('vMerge');
+        celdas[0].setAttribute('rowSpan', String(grupo.filas.length));
         textoCeldaDia(celdas[0], grupo.fecha);
-        rellenoDia = descendientes(celdas[0], NS_A, 'tcPr')[0] ?? null;
       } else {
-        textoCelda(celdas[0], '', sz);
-        const propia = descendientes(celdas[0], NS_A, 'tcPr')[0];
-        if (rellenoDia && propia) celdas[0].replaceChild(rellenoDia.cloneNode(true), propia);
+        celdas[0].removeAttribute('rowSpan');
+        celdas[0].setAttribute('vMerge', '1');
+        vaciarCelda(celdas[0]);
       }
+      // Actividad.
       textoCelda(celdas[1], fila.actividad, sz);
-      const responsable = fila.responsable.trim();
-      const repite = i > 0 && responsable !== '' && responsable === grupo.filas[i - 1].responsable.trim();
-      textoCelda(celdas[2], repite ? '' : fila.responsable, sz);
+      // Responsable: una celda por actividad (sin combinar), para poder editarla sola.
+      celdas[2].removeAttribute('rowSpan');
+      celdas[2].removeAttribute('vMerge');
+      textoCelda(celdas[2], fila.responsable, sz);
       tr.setAttribute('h', String(aEmu(alturas![indice])));
       indice++;
       nuevas.push(tr);
