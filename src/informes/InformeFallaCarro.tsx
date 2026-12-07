@@ -19,6 +19,8 @@ import BotonAccionesInforme from '../componentes/BotonAccionesInforme';
 import { borrandose, registrarDeshacer, reinsertar } from '../lib/deshacer';
 import { hoyLocalISO } from '../datos/fechas';
 import { configDivision } from '../datos/divisiones';
+import { letraDeFecha } from '../datos/turnos';
+import { getPersonalGuardado } from './diario/constantes';
 import { useSesion } from '../auth/sesion';
 import { mapaFotosSubidas, aplicarFotosSubidas } from '../lib/storage';
 import { precargarGeneracionWord } from '../lib/docxRecursos';
@@ -98,7 +100,16 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
   const [horaOperativo, setHoraOperativo] = useState(HORAS_INICIALES.operativo);
   // Personas que participaron en la atención (1° asistencia / tiempo de respuesta). En los textos
   // se escriben juntas: "Max Diaz, Carlos Moll y José Escobar".
-  const [tecnicos, setTecnicos] = useState<string[]>([config.tecnico]);
+  // Personal del turno que corresponde a la fecha (completo), más lo que se agregue a mano.
+  const nombresDelTurno = (iso: string) => getPersonalGuardado(letraDeFecha(iso), division).map(p => p.nombre.replace(/\.+$/, '').trim()).filter(Boolean);
+  const [tecnicos, setTecnicos] = useState<string[]>(() => {
+    const turno = nombresDelTurno(fecha);
+    return turno.length ? turno : [config.tecnico];
+  });
+  const cambiarFecha = (nueva: string) => {
+    if (letraDeFecha(nueva) !== letraDeFecha(fecha) && nombresDelTurno(nueva).length) setTecnicos(nombresDelTurno(nueva));
+    setFecha(nueva);
+  };
   const tecnicoRespuesta = unirNombres(tecnicos);
   const [tipoFalla, setTipoFalla] = useState(FALLAS_COMUNES[0].id);
 
@@ -183,8 +194,16 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
       if (typeof d.horaAlarma === 'string') setHoraAlarma(d.horaAlarma);
       if (typeof d.horaRespuesta === 'string') setHoraRespuesta(d.horaRespuesta);
       if (typeof d.horaOperativo === 'string') setHoraOperativo(d.horaOperativo);
-      if (Array.isArray(d.tecnicos)) setTecnicos((d.tecnicos as unknown[]).filter((t): t is string => typeof t === 'string'));
-      else if (typeof d.tecnicoRespuesta === 'string') setTecnicos(separarNombres(d.tecnicoRespuesta));
+      const guardados = Array.isArray(d.tecnicos)
+        ? (d.tecnicos as unknown[]).filter((t): t is string => typeof t === 'string')
+        : typeof d.tecnicoRespuesta === 'string' ? separarNombres(d.tecnicoRespuesta) : null;
+      if (guardados) {
+        const turno = typeof d.fecha === 'string' ? nombresDelTurno(d.fecha) : [];
+        const clave = (n: string) => n.trim().toLowerCase();
+        const delTurno = new Set(turno.map(clave));
+        const extras = guardados.filter(n => n.trim() && !delTurno.has(clave(n)));
+        setTecnicos([...turno, ...extras].length ? [...turno, ...extras] : guardados);
+      }
       if (typeof d.tipoFalla === 'string') setTipoFalla(d.tipoFalla);
       if (typeof d.descripcionTexto === 'string') setDescripcionTexto(d.descripcionTexto);
       if (typeof d.notificacionIntro === 'string') setNotificacionIntro(d.notificacionIntro);
@@ -539,7 +558,7 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-[#6B6B6B] font-bold mb-1">Fecha</label>
-              <input type="date" value={fecha} onChange={e => setFecha(e.target.value)} className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
+              <input type="date" value={fecha} onChange={e => cambiarFecha(e.target.value)} className="w-full p-2 border border-[#DCE1E6] rounded-md text-sm" />
             </div>
             <div>
               <label className="block text-xs text-[#6B6B6B] font-bold mb-1">Carro / Sitio</label>

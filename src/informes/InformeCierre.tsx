@@ -5,7 +5,7 @@ import { saveAs } from 'file-saver';
 import { registrarActividad } from '../lib/actividad';
 import {
   ArrowLeft, Loader2, FileStack, CalendarRange, ImagePlus, Trash2, CircleCheckBig, Circle,
-  Plus, ListTodo, Car, Wrench, Copy, ChevronLeft, ChevronRight,
+  Plus, ListTodo, Car, Wrench, Copy, ChevronLeft, ChevronRight, Users,
 } from 'lucide-react';
 import logoPsinet from "../assets/logo_psinet.png";
 import logoEdificio from "../assets/LogoEdificio.png";
@@ -79,6 +79,9 @@ interface DatosCierre {
   camionetas: CamionetaEntry[];
   /** Semana de turno a la que pertenecen las fotos (ISO del primer día del turno). */
   semanaFotos: string;
+  /** Personal del último día que se quitó a mano (por nombre) y personas agregadas a mano. */
+  personalQuitado: string[];
+  personalAgregado: Firmante[];
 }
 
 /** Deja los datos (venga de la nube o del estado local) siempre con la misma forma y el mismo orden de claves. */
@@ -106,6 +109,9 @@ const normalizarDatosCierre = (raw: unknown, creadorPorDefecto: Firmante): Datos
     : [{ id: 'camioneta-inicial', placa: '', antes: null, despues: null }];
 
   const pendientes = strArr(d.actividadesPendientes);
+  const personasAgregadas: Firmante[] = Array.isArray(d.personalAgregado)
+    ? (d.personalAgregado as Record<string, unknown>[]).map(p => ({ nombre: str(p.nombre, ''), cargo: str(p.cargo, '') }))
+    : [];
 
   return {
     creadoNombre: str(d.creadoNombre, creadorPorDefecto.nombre),
@@ -115,6 +121,8 @@ const normalizarDatosCierre = (raw: unknown, creadorPorDefecto: Firmante): Datos
     seccionesImagenes: secciones,
     camionetas,
     semanaFotos: str(d.semanaFotos, ''),
+    personalQuitado: strArr(d.personalQuitado),
+    personalAgregado: personasAgregadas,
   };
 };
 
@@ -162,6 +170,10 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     ? (CREADO_POR_OPTIONS_B.some(o => o.nombre === creadoNombre) ? 'B' : 'A')
     : semanaCierre.letra;
   const [actividadesPendientes, setActividadesPendientes] = useState<string[]>(['']);
+  const [personalQuitado, setPersonalQuitado] = useState<string[]>([]);
+  const [personalAgregado, setPersonalAgregado] = useState<Firmante[]>([]);
+  const [nuevoNombre, setNuevoNombre] = useState('');
+  const [nuevoCargo, setNuevoCargo] = useState('');
   const [seccionesImagenes, setSeccionesImagenes] = useState<SeccionImagenes[]>(DEFAULT_SECCIONES_IMAGENES);
   const [camionetas, setCamionetas] = useState<CamionetaEntry[]>([{ id: uid(), placa: '', antes: null, despues: null }]);
   // Semana de turno a la que pertenecen las fotos del cierre: al empezar un turno nuevo se vacían.
@@ -198,6 +210,8 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     setCreadoCargo(datos.creadoCargo);
     setSelectedIds(datos.selectedIds);
     setActividadesPendientes(datos.actividadesPendientes);
+    setPersonalQuitado(datos.personalQuitado);
+    setPersonalAgregado(datos.personalAgregado);
     setSeccionesImagenes(datos.seccionesImagenes);
     setCamionetas(datos.camionetas);
     setSemanaFotos(datos.semanaFotos);
@@ -255,7 +269,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
   useEffect(() => {
     if (!cierreCargado || subiendoFotos > 0) return;
     const snapshot = JSON.stringify(normalizarDatosCierre({
-      creadoNombre, creadoCargo, selectedIds, actividadesPendientes, seccionesImagenes, camionetas, semanaFotos,
+      creadoNombre, creadoCargo, selectedIds, actividadesPendientes, seccionesImagenes, camionetas, semanaFotos, personalQuitado, personalAgregado,
     }, creadorPorDefecto));
     if (snapshot === ultimoSnapshotRef.current) return;
 
@@ -295,7 +309,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     }, 800);
     return () => { clearTimeout(timeout); guardadoPendienteRef.current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cierreCargado, subiendoFotos, creadoNombre, creadoCargo, selectedIds, actividadesPendientes, seccionesImagenes, camionetas, semanaFotos]);
+  }, [cierreCargado, subiendoFotos, creadoNombre, creadoCargo, selectedIds, actividadesPendientes, seccionesImagenes, camionetas, semanaFotos, personalQuitado, personalAgregado]);
 
   // Semana de turno en curso (cambia al empezar el miércoles, igual que la semana que muestra el cierre). Se revisa cada minuto.
   useEffect(() => {
@@ -334,7 +348,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     if (!window.confirm('¿Empezar un cierre nuevo? Se borrará el cierre en curso (textos y fotos) en todos los dispositivos.')) return;
     // Se puede deshacer: el borrado en la nube espera unos segundos (ver lib/deshacer).
     const anterior = normalizarDatosCierre({
-      creadoNombre, creadoCargo, selectedIds, actividadesPendientes, seccionesImagenes, camionetas, semanaFotos,
+      creadoNombre, creadoCargo, selectedIds, actividadesPendientes, seccionesImagenes, camionetas, semanaFotos, personalQuitado, personalAgregado,
     }, creadorPorDefecto);
     const savedAtAnterior = ultimoSavedAtRef.current;
     borrandose.add(CIERRE_DRAFT_ID);
@@ -441,6 +455,24 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     });
     return lista;
   }, [diasSeleccionados]);
+
+  // Personal del cierre: el del último día, menos lo quitado a mano, más lo agregado a mano.
+  const personalCierre = useMemo(
+    () => [...personalUltimoDia.filter(p => !personalQuitado.includes(p.nombre)), ...personalAgregado.filter(p => p.nombre.trim())],
+    [personalUltimoDia, personalQuitado, personalAgregado],
+  );
+  const quitarPersonalCierre = (nombre: string) => {
+    if (personalUltimoDia.some(p => p.nombre === nombre)) setPersonalQuitado(prev => (prev.includes(nombre) ? prev : [...prev, nombre]));
+    setPersonalAgregado(prev => prev.filter(p => p.nombre !== nombre));
+  };
+  const agregarPersonalCierre = () => {
+    const nombre = nuevoNombre.trim();
+    if (!nombre) return;
+    if (!personalCierre.some(p => p.nombre === nombre)) setPersonalAgregado(prev => [...prev, { nombre, cargo: nuevoCargo.trim() }]);
+    setPersonalQuitado(prev => prev.filter(n => n !== nombre));
+    setNuevoNombre('');
+    setNuevoCargo('');
+  };
 
   const addPendiente = () => setActividadesPendientes(prev => [...prev, '']);
   const updatePendiente = (i: number, value: string) => setActividadesPendientes(prev => prev.map((v, idx) => idx === i ? value : v));
@@ -674,7 +706,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
         layout: TableLayoutType.FIXED,
         columnWidths: [3900, 5460],
         borders: noBorders(),
-        rows: personalUltimoDia.map(p => new TableRow({
+        rows: personalCierre.map(p => new TableRow({
           children: [
             new TableCell({ width: { size: 3900, type: WidthType.DXA }, borders: noBorders(), children: [new Paragraph({ text: p.nombre, bullet: { level: 0 } })] }),
             new TableCell({ width: { size: 5460, type: WidthType.DXA }, borders: noBorders(), children: [new Paragraph({ text: p.cargo })] }),
@@ -690,9 +722,9 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
         new Paragraph({ text: "" }),
         new Paragraph({ children: [new TextRun({ text: `Personal de turno ${letraTurno} - ${turnoLabel}.`, color: BLUE, size: 24, font: "Arial", bold: true })] }),
         new Paragraph({ text: "" }),
-        ...(personalUltimoDia.length
+        ...(personalCierre.length
           ? [personalTable]
-          : [new Paragraph({ children: [new TextRun({ text: "(Sin personal registrado en el último día)", italics: true, color: "999999", font: "Arial" })] })]),
+          : [new Paragraph({ children: [new TextRun({ text: "(Sin personal en el cierre)", italics: true, color: "999999", font: "Arial" })] })]),
       ];
 
       const seccion2: (docx.Paragraph | docx.Table)[] = [
@@ -1070,8 +1102,30 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
 
         <details open className="panel p-5">
           <summary className="panel__summary font-display font-bold text-lg">
+            <Users size={18} className="panel__summary-icon" strokeWidth={2.2} />
+            4. Personal de turno
+          </summary>
+          <p className="text-xs text-gray-500 mb-3">Parte con el personal del último día del cierre. Puedes quitar a alguien o agregar más personas.</p>
+          <div className="space-y-2">
+            {personalCierre.map((p, i) => (
+              <div key={`${p.nombre}-${i}`} className="flex gap-2 items-center">
+                <span className="flex-1 text-sm">{p.nombre}{p.cargo ? <span className="text-gray-500"> · {p.cargo}</span> : null}</span>
+                <button type="button" onClick={() => quitarPersonalCierre(p.nombre)} className="bg-red-50 text-red-700 p-2 rounded-md hover:bg-red-100" aria-label={`Quitar a ${p.nombre}`}><Trash2 size={15} /></button>
+              </div>
+            ))}
+            {personalCierre.length === 0 && <p className="text-xs text-gray-500">Sin personal. Agrega a alguien abajo.</p>}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 mt-3">
+            <input type="text" value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarPersonalCierre(); } }} placeholder="Nombre" className="p-2 border border-[#DCE1E6] rounded-md text-sm" />
+            <input type="text" value={nuevoCargo} onChange={e => setNuevoCargo(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarPersonalCierre(); } }} placeholder="Cargo" className="p-2 border border-[#DCE1E6] rounded-md text-sm" />
+            <button type="button" onClick={agregarPersonalCierre} disabled={!nuevoNombre.trim()} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center justify-center gap-1 disabled:opacity-50"><Plus size={13} /> Agregar persona</button>
+          </div>
+        </details>
+
+        <details open className="panel p-5">
+          <summary className="panel__summary font-display font-bold text-lg">
             <ImagePlus size={18} className="panel__summary-icon" strokeWidth={2.2} />
-            4. Secciones de imágenes (Radios, Bodega, etc.)
+            5. Secciones de imágenes (Radios, Bodega, etc.)
           </summary>
           <p className="text-xs text-gray-500 mb-3">Agrega las secciones de imágenes que solicita el informe de cierre. Puedes renombrarlas, agregar más fotos o crear nuevas secciones. Soporta pegar con Ctrl+V al hacer clic en una casilla.</p>
           <div className="space-y-4">
@@ -1130,7 +1184,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
         <details open className="panel p-5">
           <summary className="panel__summary font-display font-bold text-lg">
             <Car size={18} className="panel__summary-icon" strokeWidth={2.2} />
-            5. Camionetas (antes / después)
+            6. Camionetas (antes / después)
           </summary>
           <div className="space-y-3">
             {camionetas.map(c => (
@@ -1177,7 +1231,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
         <details className="panel p-5">
           <summary className="panel__summary font-display font-bold text-lg">
             <Wrench size={18} className="panel__summary-icon" strokeWidth={2.2} />
-            6. Reportabilidad GG
+            7. Reportabilidad GG
           </summary>
           <p className="text-xs text-gray-500 mb-3">Solo lleva la evidencia fotográfica del último día.</p>
           <div className="mb-3 p-3 border border-dashed border-[#DCE1E6] rounded-lg bg-[#fafbfc]">
