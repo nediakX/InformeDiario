@@ -138,7 +138,7 @@ const RESUMEN_FIJO_FDS = [
 /** Lámina 15: avance fijo de documentación (después van las mejoras de las actividades). */
 const OBSERVACION_FIJA_FDS = '•SE LOGRA REALIZAR AVANCES EN DOCUMENTACIÓN Y RFs.';
 /** Lámina 19: conclusión fija del fin de semana (después va un resumen de lo realizado). */
-const CONCLUSION_FIJA_FDS = 'FIN DE SEMANA CON CONTINUIDAD OPERACIONAL Y SIN INCIDENTES OPERACIONALES MAYORES REPORTADOS.';
+export const CONCLUSION_FIJA_FDS ='FIN DE SEMANA CON CONTINUIDAD OPERACIONAL Y SIN INCIDENTES OPERACIONALES MAYORES REPORTADOS.';
 
 /** Un mantenimiento de generador leído de la base: sitio, fecha y el horómetro tal como se escribió. */
 export interface MantenimientoFds {
@@ -507,14 +507,21 @@ function conclusionDelFinDeSemana(dias: DiaFds[]): string {
   const nombres = dias.flatMap(d => d.actividades.map(a => sinAcentos(a.actividad)));
   const hayDifusiones = dias.some(d => d.difusiones.length > 0);
   if (!nombres.length && !hayDifusiones) return 'NO SE REGISTRARON ACTIVIDADES DE TRABAJO EN LOS INFORMES DIARIOS.';
+  // Cada tipo de trabajo que aparezca suma un ítem; lo que no encaja en ninguno se cuenta aparte.
   const hechos: string[] = [];
-  if (nombres.some(a => ES_MANTENCION.test(a))) hechos.push('MANTENIMIENTOS PREVENTIVOS');
+  const mantenciones = nombres.filter(a => ES_MANTENCION.test(a)).length;
+  if (mantenciones) hechos.push('MANTENIMIENTOS PREVENTIVOS');
   if (nombres.some(a => ES_BATERIA.test(a))) hechos.push('MEDICIÓN Y VALIDACIÓN DE BANCO DE BATERÍAS');
   if (nombres.some(a => ES_CPE.test(a) && !ES_MANTENCION.test(a))) hechos.push('TRABAJOS DE CPE');
   if (nombres.some(a => ES_FALLA.test(a))) hechos.push('ATENCIÓN DE FALLAS');
   if (hayDifusiones) hechos.push('DIFUSIONES');
-  const detalle = hechos.length ? unirConY(hechos) : `${nombres.length} ${nombres.length === 1 ? 'ACTIVIDAD' : 'ACTIVIDADES'} DE OPERACIÓN Y MANTENCIÓN`;
-  return `DURANTE EL FIN DE SEMANA SE EJECUTARON ${detalle}.`;
+  const otras = nombres.filter(a => !ES_MANTENCION.test(a) && !ES_BATERIA.test(a) && !ES_CPE.test(a) && !ES_FALLA.test(a)).length;
+  if (otras) hechos.push(`${otras} ${otras === 1 ? 'OTRA ACTIVIDAD' : 'OTRAS ACTIVIDADES'} DE OPERACIÓN`);
+  // El verbo y el encabezado cambian según cuánto se hizo, para que la conclusión refleje cada fin de semana.
+  const verbo = hechos.length === 1 ? 'SE REALIZÓ' : 'SE REALIZARON';
+  const cuerpo = hechos.length ? unirConY(hechos) : 'TRABAJOS DE OPERACIÓN Y MANTENCIÓN';
+  const inicio = mantenciones >= 2 ? 'DURANTE EL FIN DE SEMANA' : 'EN EL FIN DE SEMANA';
+  return `${inicio} ${verbo} ${cuerpo}.`;
 }
 
 // ---------------------------------------------------------------------------------------

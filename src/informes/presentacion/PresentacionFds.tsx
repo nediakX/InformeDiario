@@ -8,8 +8,9 @@ import { getDefaultPersonal, getPersonalGuardado, type PersonalItem } from '../d
 import type { SemanaTurno } from '../../datos/turnos';
 import {
   avisosFds, carrosReportandoDe, construirPresentacionFds, datosFdsDesde, fdsDeSemana, nombreArchivoPresentacionFds, parseFechaFds, rotuloDiaFds,
-  SITIOS_FDS, textosFdsDesde, type DatosAutoFds,
+  SITIOS_FDS, textosFdsDesde, CONCLUSION_FIJA_FDS, type DatosAutoFds,
 } from './modeloFds';
+import { supabase } from '../../lib/supabase';
 import { generarPresentacionFds } from './pptxFds';
 import { semaforoDesdeUltimo, type Semaforo } from '../../datos/indicadoresMantenimientoGG';
 
@@ -142,12 +143,40 @@ export default function PresentacionFds({ semana, borradores, auto, cargando, er
   // Avisos de la última presentación generada (lo que no cabe, como tarjetas o tablas con demasiado texto).
   const [avisos, setAvisos] = useState<string[]>([]);
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [redactando, setRedactando] = useState(false);
 
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  /** Pide a la IA una conclusión según las actividades de cada día. Si falla, queda el resumen automático. */
+  const redactarConIA = async () => {
+    setRedactando(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const dias = datos.dias.map(d => ({
+        rotulo: rotuloDiaFds(d.fecha),
+        actividades: d.actividades.map(a => a.actividad),
+        difusiones: d.difusiones.length,
+      }));
+      const respuesta = await fetch('/api/conclusion-fds', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token ?? ''}` },
+        body: JSON.stringify({ dias }),
+      });
+      if (!respuesta.ok) throw new Error(String(respuesta.status));
+      const { texto } = (await respuesta.json()) as { texto?: string };
+      if (!texto) throw new Error('respuesta vacía');
+      cambiar('conclusiones', `${CONCLUSION_FIJA_FDS}\n${texto}`);
+      setToast({ text: 'Conclusión redactada. Revísala antes de generar la presentación.' });
+    } catch {
+      setToast({ text: 'No se pudo redactar. Queda el resumen automático.', isError: true });
+    } finally {
+      setRedactando(false);
+    }
+  };
 
   const generar = async () => {
     setGenerando(true);
@@ -436,6 +465,17 @@ export default function PresentacionFds({ semana, borradores, auto, cargando, er
           <Campo id="fds-observaciones" titulo="Observaciones y mejoras (lámina 15)" valor={valor('observaciones')} onChange={t => cambiar('observaciones', t)} filas={4} />
           <Campo id="fds-cpe" titulo="Actividades con CPE (lámina 17)" valor={valor('cpe')} onChange={t => cambiar('cpe', t)} filas={3} />
           <Campo id="fds-conclusiones" titulo="Conclusiones (lámina 19, una línea por recuadro; la primera es fija)" valor={valor('conclusiones')} onChange={t => cambiar('conclusiones', t)} filas={3} />
+          <div>
+            <button
+              type="button"
+              onClick={() => void redactarConIA()}
+              disabled={redactando}
+              className="rounded-lg border border-[#0E4660] px-3 py-1.5 text-sm font-semibold text-[#0E4660] disabled:opacity-50"
+              title="Redacta la segunda línea de la conclusión con IA, según lo que se hizo cada día. Puedes editarla después."
+            >
+              {redactando ? 'Redactando…' : 'Redactar conclusión con IA'}
+            </button>
+          </div>
         </div>
       </details>
 
