@@ -30,6 +30,18 @@ export const recordarCoordenadas = (sitio: string, coord: string) => {
 export const personalDelTurno = (iso: string, division: Division): PersonaPrev[] =>
   getPersonalGuardado(letraDeFecha(iso), division).map(p => ({ id: uid(), nombre: sinPunto(p.nombre), cargo: sinPunto(p.cargo), ejecutante: false }));
 
+/** Personal en turno de la fecha, completo, con lo que ya estaba marcado en un borrador: quién ejecutó se
+ *  conserva y las personas agregadas a mano (por ejemplo, de otro turno) siguen en la lista. */
+export const personalDelTurnoCon = (iso: string, division: Division, guardado?: PersonaPrev[] | null): PersonaPrev[] => {
+  const turno = personalDelTurno(iso, division);
+  if (!guardado?.length) return turno;
+  const clave = (nombre: string) => sinPunto(nombre).toLowerCase();
+  const marcados = new Map(guardado.map(p => [clave(p.nombre), p]));
+  const delTurno = turno.map(t => ({ ...t, ejecutante: marcados.get(clave(t.nombre))?.ejecutante ?? false }));
+  const nombresTurno = new Set(turno.map(t => clave(t.nombre)));
+  return [...delTurno, ...guardado.filter(p => !nombresTurno.has(clave(p.nombre)))];
+};
+
 /** Lo que cambia de un informe a otro (lo demás se arma solo). */
 export type EstadoPreventiva = Pick<DatosPreventiva, 'fecha' | 'sitio' | 'sector' | 'coordenadas' | 'creadoNombre' | 'creadoCargo' | 'personal' | 'secciones'> & { horas: HorasBitacora };
 
@@ -46,7 +58,7 @@ export function estadoInicialPreventiva(guardados: unknown, division: Division):
     coordenadas: d0?.coordenadas ?? leerCoordenadas()[carros[0]] ?? '',
     creadoNombre: d0?.creadoNombre ?? sinPunto(creadorDefecto.nombre),
     creadoCargo: d0?.creadoCargo ?? sinPunto(creadorDefecto.cargo),
-    personal: d0?.personal ?? personalDelTurno(d0?.fecha ?? hoyLocalISO(), division),
+    personal: personalDelTurnoCon(d0?.fecha ?? hoyLocalISO(), division, d0?.personal),
     secciones: d0?.secciones ?? seccionesPorDefecto(cfg.vertiv),
     horas: d0?.horas ?? HORAS_DEFECTO,
   };

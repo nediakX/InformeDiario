@@ -3,7 +3,7 @@
 import { hoyLocalISO } from '../../datos/fechas';
 import type { Division } from '../../datos/divisiones';
 import type { BorradorOtroEntry } from '../../datos/borradoresOtros';
-import { personalDelTurno } from '../preventiva/borrador';
+import { personalDelTurnoCon } from '../preventiva/borrador';
 import {
   type DatosCPE, type EquipoCPE, type FormatoCPE,
   CREADO_DEFECTO, EQUIPO_DEFECTO, FIRMAS_DEFECTO, NOMBRE_FORMATO_CPE, TEXTOS_DESINSTALACION_DEFECTO, TEXTOS_FALLA_VACIOS,
@@ -27,7 +27,7 @@ export function estadoInicialCPE(guardados: unknown, formatoNuevo: FormatoCPE, d
     creado: d0?.creado ?? CREADO_DEFECTO,
     revisados: d0?.revisados ?? firmas.revisados,
     aprobado: d0?.aprobado ?? firmas.aprobado,
-    personal: d0?.personal ?? (formato === 'preinstalacion' || formato === 'desinstalacion' ? [] : personalDelTurno(fecha, division)),
+    personal: formato === 'preinstalacion' || formato === 'desinstalacion' ? d0?.personal ?? [] : personalDelTurnoCon(fecha, division, d0?.personal),
     secciones: d0?.secciones ?? seccionesPorDefecto(formato),
     bitacora: d0?.bitacora ?? null,
     portada: d0?.portada ?? null,
