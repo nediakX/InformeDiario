@@ -61,7 +61,7 @@ export interface DatosFds {
   observaciones: string[];
   /** Lámina 17: actividades con CPE (sin el encabezado). */
   cpe: string[];
-  /** Lámina 19: la conclusión fija del fin de semana y después una por día, a partir de sus actividades. */
+  /** Lámina 19: la conclusión fija del fin de semana y después un resumen de lo realizado, a partir de sus actividades. */
   conclusiones: string[];
 }
 
@@ -137,7 +137,7 @@ const RESUMEN_FIJO_FDS = [
 ];
 /** Lámina 15: avance fijo de documentación (después van las mejoras de las actividades). */
 const OBSERVACION_FIJA_FDS = '•SE LOGRA REALIZAR AVANCES EN DOCUMENTACIÓN Y RFs.';
-/** Lámina 19: conclusión fija del fin de semana (después van las de cada día). */
+/** Lámina 19: conclusión fija del fin de semana (después va un resumen de lo realizado). */
 const CONCLUSION_FIJA_FDS = 'FIN DE SEMANA CON CONTINUIDAD OPERACIONAL Y SIN INCIDENTES OPERACIONALES MAYORES REPORTADOS.';
 
 /** Un mantenimiento de generador leído de la base: sitio, fecha y el horómetro tal como se escribió. */
@@ -500,22 +500,21 @@ export function sitiosConHorometro(tabla: FilaMantenimientoGG[]): string[] {
 const unirConY = (lista: string[]) => (lista.length <= 1 ? lista.join('') : `${lista.slice(0, -1).join(', ')} Y ${lista[lista.length - 1]}`);
 
 /**
- * Conclusión de un día (lámina 19, un recuadro por día), a partir de sus actividades: qué se ejecutó y la continuidad.
- * Si el día no tiene actividades, lo dice (se corrige en el formulario).
+ * Conclusión del fin de semana (lámina 19), a partir de las actividades de todos los días: un resumen de lo realizado.
+ * Si no hay actividades, lo dice (se corrige en el formulario).
  */
-function conclusionDelDia(dia: DiaFds): string {
-  const rotulo = rotuloDiaFds(dia.fecha);
-  const nombres = dia.actividades.map(a => sinAcentos(a.actividad));
-  if (!nombres.length && !dia.difusiones.length) return `${rotulo}: SIN ACTIVIDADES DE TRABAJO REGISTRADAS EN EL INFORME DIARIO.`;
+function conclusionDelFinDeSemana(dias: DiaFds[]): string {
+  const nombres = dias.flatMap(d => d.actividades.map(a => sinAcentos(a.actividad)));
+  const hayDifusiones = dias.some(d => d.difusiones.length > 0);
+  if (!nombres.length && !hayDifusiones) return 'NO SE REGISTRARON ACTIVIDADES DE TRABAJO EN LOS INFORMES DIARIOS.';
   const hechos: string[] = [];
   if (nombres.some(a => ES_MANTENCION.test(a))) hechos.push('MANTENIMIENTOS PREVENTIVOS');
   if (nombres.some(a => ES_BATERIA.test(a))) hechos.push('MEDICIÓN Y VALIDACIÓN DE BANCO DE BATERÍAS');
   if (nombres.some(a => ES_CPE.test(a) && !ES_MANTENCION.test(a))) hechos.push('TRABAJOS DE CPE');
   if (nombres.some(a => ES_FALLA.test(a))) hechos.push('ATENCIÓN DE FALLAS');
-  if (dia.difusiones.length) hechos.push('DIFUSIONES');
+  if (hayDifusiones) hechos.push('DIFUSIONES');
   const detalle = hechos.length ? unirConY(hechos) : `${nombres.length} ${nombres.length === 1 ? 'ACTIVIDAD' : 'ACTIVIDADES'} DE OPERACIÓN Y MANTENCIÓN`;
-  // La continuidad operacional ya está en la conclusión fija: aquí solo va lo que se hizo ese día.
-  return `${rotulo}: SE EJECUTARON ${detalle}.`;
+  return `DURANTE EL FIN DE SEMANA SE EJECUTARON ${detalle}.`;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -591,7 +590,7 @@ export function construirPresentacionFds(
     controles: [...CONTROLES_FDS_PREDETERMINADOS],
     observaciones: [OBSERVACION_FIJA_FDS, ...mejorasDe([...diurnos, ...noches])],
     cpe,
-    conclusiones: [CONCLUSION_FIJA_FDS, ...dias.map(conclusionDelDia)],
+    conclusiones: [CONCLUSION_FIJA_FDS, conclusionDelFinDeSemana(dias)],
   };
 }
 
