@@ -4,7 +4,7 @@ import { Circle, CircleCheckBig, Loader2, Presentation, RefreshCw } from 'lucide
 import { esSemillaSinEditar, type BorradorEntry } from '../../datos/borradoresDiario';
 import { formatFechaLarga, nombreDiaSemana } from '../../datos/fechas';
 import { useSesion } from '../../auth/sesion';
-import { getDefaultPersonal, getPersonalGuardado, type PersonalItem } from '../diario/constantes';
+import { completarPersonalTurno, getDefaultPersonal, getPersonalGuardado, type PersonalItem } from '../diario/constantes';
 import type { SemanaTurno } from '../../datos/turnos';
 import {
   avisosFds, carrosReportandoDe, construirPresentacionFds, datosFdsDesde, fdsDeSemana, nombreArchivoPresentacionFds, parseFechaFds, rotuloDiaFds,
@@ -127,7 +127,7 @@ export default function PresentacionFds({ semana, borradores, auto, cargando, er
   })();
   const personal: PersonalItem[] = edicion?.personal !== undefined
     ? leerPersonal(edicion.personal)
-    : (personalDelDomingo.length ? personalDelDomingo : getPersonalGuardado(letraPersonal, division));
+    : completarPersonalTurno(getPersonalGuardado(letraPersonal, division), personalDelDomingo);
   const guardarPersonal = (lista: PersonalItem[], letra: 'A' | 'B' = letraPersonal) =>
     setEdiciones(previas => ({ ...previas, [semana.inicio]: { ...previas[semana.inicio], personal: JSON.stringify(lista), personalLetra: letra } }));
   const cambiarTurnoPersonal = (letra: 'A' | 'B') => guardarPersonal(getPersonalGuardado(letra, division), letra);

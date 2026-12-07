@@ -286,6 +286,15 @@ export const getPersonalGuardado = (letra: string, division: Division = 'el_salv
   }
 };
 
+/** Personal completo del turno que corresponde, más las personas agregadas a mano en el informe anterior
+ *  (por ejemplo, de otro turno). Así el turno siempre aparece completo y se puede seguir agregando gente. */
+export const completarPersonalTurno = (turno: PersonalItem[], extra?: PersonalItem[] | null): PersonalItem[] => {
+  if (!extra?.length) return turno;
+  const clave = (nombre: string) => nombre.trim().replace(/\.+$/, '').trim().toLowerCase();
+  const delTurno = new Set(turno.map(p => clave(p.nombre)));
+  return [...turno, ...extra.filter(p => p.nombre && !delTurno.has(clave(p.nombre)))];
+};
+
 export const getActividadesGuardadas = (turno: 'dia' | 'noche', division: Division = 'el_salvador'): string[] => {
   try {
     const raw = localStorage.getItem(lsKeyActividades(turno, division));
@@ -449,7 +458,7 @@ export const crearBorradorAutomatico = (fecha: string, letra: 'A' | 'B', turno: 
     autorizadoNombre: config.diario.autorizado.nombre,
     autorizadoCargo: config.diario.autorizado.cargo,
     // Por defecto, el personal del último informe realizado del mismo turno (así el turno sigue correlativo).
-    personal: heredado.personal ?? getPersonalGuardado(letra, division),
+    personal: completarPersonalTurno(getPersonalGuardado(letra, division), heredado.personal),
     actividades: heredado.actividades ?? getActividadesGuardadas(turno, division),
     observaciones: [],
     evidenceBlocks: [],
