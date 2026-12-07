@@ -1,5 +1,6 @@
 import CuentaCabecera from '../../componentes/CuentaCabecera';
 import { useEffect, useMemo, useState } from 'react';
+import { saveAs } from 'file-saver';
 import { ArrowLeft, ChevronLeft, ChevronRight, CircleCheckBig, Circle, Loader2, Presentation, RefreshCw } from 'lucide-react';
 import logoPsinet from '../../assets/logo_psinet.png';
 import logoEdificio from '../../assets/LogoEdificio.png';
@@ -12,7 +13,6 @@ import { capturasGG } from './capturaGG';
 import { useSesion } from '../../auth/sesion';
 import { construirPresentacion, nombreArchivoPresentacion, textoInstalaciones, tituloInstalaciones } from './modelo';
 import { generarPresentacionTurno } from './pptx';
-import RevisarPresentacion from './RevisarPresentacion';
 import PresentacionFds from './PresentacionFds';
 import { leerHorometros, leerReportesFds } from './datosFds';
 import { fdsDeSemana, filasMantenimientoAl, mantenimientosGeneradorDe, sitiosConHorometro, type DatosAutoFds } from './modeloFds';
@@ -71,7 +71,6 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
   // Avisos de la última presentación generada (fotos que no caben, fotos que no se pudieron preparar...).
   const [avisos, setAvisos] = useState<string[]>([]);
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
-  const [revision, setRevision] = useState<{ blob: Blob; nombre: string; titulo: string } | null>(null);
   // Reportes de GG de la semana (guardados en la app): cada día se incrusta como captura en la lámina de reportabilidad.
   const [reportesGG, setReportesGG] = useState<ReporteGG[]>([]);
   // Tabla de mantenimiento GG de la app (con la división a la que corresponde): manda en las tablas de mantenimiento
@@ -212,7 +211,7 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
       const horometros = await leerHorometros(division, datos.fin, sitiosConHorometro(tabla)).catch(() => horasTurno?.horometros ?? {});
       const mantenimientoGG = filasMantenimientoAl(datos.fin, { reportesFds: [], horometros, mantenimientos: mantenimientosFds, tablaMantenimiento: tabla });
       const { blob, avisos: nuevosAvisos } = await generarPresentacionTurno({ ...datos, dias, observacionesNoche: observaciones, mantenimientoGG, instalaciones: equiposInstalados });
-      setRevision({ blob, nombre: nombreArchivoPresentacion(datos), titulo: `Turno ${semana.letra} · semana de turno` });
+      saveAs(blob, nombreArchivoPresentacion(datos));
       setAvisos(nuevosAvisos);
       setToast({ text: nuevosAvisos.length ? 'Presentación generada, revisa los avisos.' : 'Presentación generada.' });
     } catch (error) {
@@ -462,15 +461,6 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
           />
         </div>
       </main>
-
-      {revision && (
-        <RevisarPresentacion
-          blob={revision.blob}
-          nombreArchivo={revision.nombre}
-          titulo={revision.titulo}
-          onCerrar={() => setRevision(null)}
-        />
-      )}
 
       {toast && (
         <div className={`toast-anim fixed bottom-5 left-1/2 -translate-x-1/2 ${toast.isError ? 'bg-red-800' : 'bg-[#0E4660]'} text-white py-3 px-5 rounded-lg text-sm shadow-lg z-50`}>

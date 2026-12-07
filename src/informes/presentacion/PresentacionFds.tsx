@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { saveAs } from 'file-saver';
 import { Circle, CircleCheckBig, Loader2, Presentation, RefreshCw } from 'lucide-react';
 import { esSemillaSinEditar, type BorradorEntry } from '../../datos/borradoresDiario';
 import { formatFechaLarga, nombreDiaSemana } from '../../datos/fechas';
@@ -10,7 +11,6 @@ import {
   SITIOS_FDS, textosFdsDesde, CONCLUSION_FIJA_FDS, type DatosAutoFds,
 } from './modeloFds';
 import { supabase } from '../../lib/supabase';
-import RevisarPresentacion from './RevisarPresentacion';
 import { generarPresentacionFds } from './pptxFds';
 import { semaforoDesdeUltimo, type Semaforo } from '../../datos/indicadoresMantenimientoGG';
 
@@ -144,7 +144,6 @@ export default function PresentacionFds({ semana, borradores, auto, cargando, er
   const [avisos, setAvisos] = useState<string[]>([]);
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
   const [redactando, setRedactando] = useState(false);
-  const [revision, setRevision] = useState<{ blob: Blob; nombre: string; titulo: string } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -183,7 +182,7 @@ export default function PresentacionFds({ semana, borradores, auto, cargando, er
     setGenerando(true);
     try {
       const { blob, avisos: nuevosAvisos } = await generarPresentacionFds(datos);
-      setRevision({ blob, nombre: nombreArchivoPresentacionFds(datos), titulo: `Turno ${semana.letra} · fin de semana` });
+      saveAs(blob, nombreArchivoPresentacionFds(datos));
       setAvisos(nuevosAvisos);
       setToast({ text: nuevosAvisos.length ? 'Presentación generada, revisa los avisos.' : 'Presentación generada.' });
     } catch (error) {
@@ -479,15 +478,6 @@ export default function PresentacionFds({ semana, borradores, auto, cargando, er
           </div>
         </div>
       </details>
-
-      {revision && (
-        <RevisarPresentacion
-          blob={revision.blob}
-          nombreArchivo={revision.nombre}
-          titulo={revision.titulo}
-          onCerrar={() => setRevision(null)}
-        />
-      )}
 
       {toast && (
         <div className={`toast-anim fixed bottom-5 left-1/2 -translate-x-1/2 ${toast.isError ? 'bg-red-800' : 'bg-[#0E4660]'} text-white py-3 px-5 rounded-lg text-sm shadow-lg z-50`}>
