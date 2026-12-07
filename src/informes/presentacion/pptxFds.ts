@@ -330,15 +330,18 @@ function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: strin
       const protoResponsable = hijos(ref[0], NS_A, 'tc')[2].cloneNode(true) as Element;
       tr.replaceChild(protoResponsable, hijos(tr, NS_A, 'tc')[2]);
       const celdas = hijos(tr, NS_A, 'tc');
-      // Sin celdas combinadas: cada fila tiene su propio día y responsable, para que PowerPoint
-      // permita borrar, agregar y editar filas sin restricciones.
+      // Sin celdas combinadas (PowerPoint no deja borrar filas de celdas combinadas): el día va en la primera
+      // fila de su grupo, y el responsable en la primera fila de cada tramo de igual responsable, como en la plantilla.
       for (const celda of [celdas[0], celdas[2]]) {
         celda.removeAttribute('rowSpan');
         celda.removeAttribute('vMerge');
       }
-      textoCeldaDia(celdas[0], grupo.fecha);
+      if (i === 0) textoCeldaDia(celdas[0], grupo.fecha);
+      else textoCelda(celdas[0], '', sz);
       textoCelda(celdas[1], fila.actividad, sz);
-      textoCelda(celdas[2], fila.responsable, sz);
+      const responsable = fila.responsable.trim();
+      const repite = i > 0 && responsable !== '' && responsable === grupo.filas[i - 1].responsable.trim();
+      textoCelda(celdas[2], repite ? '' : fila.responsable, sz);
       tr.setAttribute('h', String(aEmu(alturas![indice])));
       indice++;
       nuevas.push(tr);
