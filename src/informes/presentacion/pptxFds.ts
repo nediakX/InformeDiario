@@ -329,6 +329,15 @@ function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: strin
   }
 
   const nuevas: Element[] = [];
+  // Cada fila necesita un identificador propio (a16:rowId). Al clonar la plantilla se repetían y
+  // PowerPoint confundía las filas: al borrar una, se borraba otra.
+  const idsUsados = new Set<string>();
+  const nuevoIdFila = () => {
+    let id: string;
+    do { id = String(Math.floor(Math.random() * 4_000_000_000) + 1); } while (idsUsados.has(id));
+    idsUsados.add(id);
+    return id;
+  };
   let indice = 0;
   grupos.forEach((grupo, k) => {
     const ref = bloques[k] ?? bloques[bloques.length - 1];
@@ -354,6 +363,9 @@ function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: strin
       celdas[2].removeAttribute('vMerge');
       textoCelda(celdas[2], fila.responsable, sz);
       tr.setAttribute('h', String(aEmu(alturas![indice])));
+      for (const id of descendientes(tr, 'http://schemas.microsoft.com/office/drawing/2014/main', 'rowId')) {
+        id.setAttribute('val', nuevoIdFila());
+      }
       indice++;
       nuevas.push(tr);
     });
