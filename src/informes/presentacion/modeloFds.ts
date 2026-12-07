@@ -514,7 +514,8 @@ function conclusionDelDia(dia: DiaFds): string {
   if (nombres.some(a => ES_FALLA.test(a))) hechos.push('ATENCIÓN DE FALLAS');
   if (dia.difusiones.length) hechos.push('DIFUSIONES');
   const detalle = hechos.length ? unirConY(hechos) : `${nombres.length} ${nombres.length === 1 ? 'ACTIVIDAD' : 'ACTIVIDADES'} DE OPERACIÓN Y MANTENCIÓN`;
-  return `${rotulo}: SE EJECUTARON ${detalle}; CONTINUIDAD OPERACIONAL.`;
+  // La continuidad operacional ya está en la conclusión fija: aquí solo va lo que se hizo ese día.
+  return `${rotulo}: SE EJECUTARON ${detalle}.`;
 }
 
 // ---------------------------------------------------------------------------------------
