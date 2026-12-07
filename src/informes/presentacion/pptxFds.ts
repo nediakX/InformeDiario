@@ -285,6 +285,30 @@ function textoCeldaDia(tc: Element, iso: string) {
   p.insertBefore(segunda, salto.nextSibling);
 }
 
+/** Deja una celda combinada (vMerge) sin texto. */
+function vaciarCelda(tc: Element) {
+  const parrafos = descendientes(tc, NS_A, 'p');
+  for (const extra of parrafos.slice(1)) extra.parentElement?.removeChild(extra);
+  if (parrafos[0]) for (const r of fragmentosDe(parrafos[0])) parrafos[0].removeChild(r);
+}
+
+/** Agrupa filas consecutivas con el mismo responsable (no vacío) para combinarlas, como en la plantilla. */
+function combinarResponsables(valores: string[]): { tipo: 'inicio' | 'continua' | 'sola'; n: number }[] {
+  const salida: { tipo: 'inicio' | 'continua' | 'sola'; n: number }[] = valores.map(() => ({ tipo: 'sola', n: 1 }));
+  let i = 0;
+  while (i < valores.length) {
+    let j = i + 1;
+    if (valores[i]) while (j < valores.length && valores[j] === valores[i]) j++;
+    const n = j - i;
+    if (n > 1) {
+      salida[i] = { tipo: 'inicio', n };
+      for (let k = i + 1; k < j; k++) salida[k] = { tipo: 'continua', n: 0 };
+    }
+    i = j;
+  }
+  return salida;
+}
+
 function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: string[]) {
   const arbol = arbolDe(lamina);
   const tabla = descendientes(arbol, NS_A, 'tbl')[0];
@@ -325,23 +349,36 @@ function llenarActividades(lamina: Lamina, dias: DatosFds['dias'], avisos: strin
   let indice = 0;
   grupos.forEach((grupo, k) => {
     const ref = bloques[k] ?? bloques[bloques.length - 1];
+    const combinados = combinarResponsables(grupo.filas.map(f => f.responsable.trim()));
     grupo.filas.forEach((fila, i) => {
       const tr = ref[Math.min(i, ref.length - 1)].cloneNode(true) as Element;
       const protoResponsable = hijos(ref[0], NS_A, 'tc')[2].cloneNode(true) as Element;
       tr.replaceChild(protoResponsable, hijos(tr, NS_A, 'tc')[2]);
       const celdas = hijos(tr, NS_A, 'tc');
-      // Sin celdas combinadas (PowerPoint no deja borrar filas de celdas combinadas): el día va en la primera
-      // fila de su grupo, y el responsable en la primera fila de cada tramo de igual responsable, como en la plantilla.
-      for (const celda of [celdas[0], celdas[2]]) {
-        celda.removeAttribute('rowSpan');
-        celda.removeAttribute('vMerge');
+      // Día: la primera fila lleva el nombre del día combinado; las demás quedan combinadas (vMerge).
+      if (i === 0) {
+        celdas[0].removeAttribute('vMerge');
+        celdas[0].setAttribute('rowSpan', String(grupo.filas.length));
+        textoCeldaDia(celdas[0], grupo.fecha);
+      } else {
+        celdas[0].removeAttribute('rowSpan');
+        celdas[0].setAttribute('vMerge', '1');
+        vaciarCelda(celdas[0]);
       }
-      if (i === 0) textoCeldaDia(celdas[0], grupo.fecha);
-      else textoCelda(celdas[0], '', sz);
+      // Actividad.
       textoCelda(celdas[1], fila.actividad, sz);
-      const responsable = fila.responsable.trim();
-      const repite = i > 0 && responsable !== '' && responsable === grupo.filas[i - 1].responsable.trim();
-      textoCelda(celdas[2], repite ? '' : fila.responsable, sz);
+      // Responsable: combinado con las filas de igual responsable.
+      const combinado = combinados[i];
+      if (combinado.tipo === 'continua') {
+        celdas[2].removeAttribute('rowSpan');
+        celdas[2].setAttribute('vMerge', '1');
+        vaciarCelda(celdas[2]);
+      } else {
+        celdas[2].removeAttribute('vMerge');
+        if (combinado.n > 1) celdas[2].setAttribute('rowSpan', String(combinado.n));
+        else celdas[2].removeAttribute('rowSpan');
+        textoCelda(celdas[2], fila.responsable, sz);
+      }
       tr.setAttribute('h', String(aEmu(alturas![indice])));
       indice++;
       nuevas.push(tr);
