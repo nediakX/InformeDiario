@@ -7,6 +7,12 @@ import type { Division } from './divisiones';
 import { rowToOtroEntry, type BorradorOtroEntry, type BorradorOtroRow } from './borradoresOtros';
 import { cicloDeFecha } from './turnos';
 
+/** Sitios que deben tener mantención en el turno. El carro Light_12 recibe mantención aunque no reporte GG. */
+const SITIOS_MANTENCION_TURNO: Record<Division, string[]> = {
+  el_salvador: [...SITIOS_GG.el_salvador, 'Light_12'],
+  andina: SITIOS_GG.andina,
+};
+
 export interface EstadoTurnoMantencion {
   letra: 'A' | 'B';
   /** Primer y último día de la semana del turno. */
@@ -68,5 +74,5 @@ export async function cargarMantencionPorTurno(division: Division, hoy: string):
     .lte('fecha', ciclo.B.fin);
   if (error) throw error;
   const informes = (data as BorradorOtroRow[]).map(rowToOtroEntry);
-  return estadoMantencionPorTurno(informes, SITIOS_GG[division], hoy);
+  return estadoMantencionPorTurno(informes, SITIOS_MANTENCION_TURNO[division], hoy);
 }
