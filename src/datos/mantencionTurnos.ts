@@ -21,7 +21,12 @@ export interface EstadoTurnoMantencion {
 }
 
 /** Compara nombres de sitio ignorando mayúsculas, espacios y guiones bajos ("LTE CMM 06" = "LTE_CMM_06"). */
-const claveSitio = (s: string) => s.trim().toUpperCase().replace(/[\s_]+/g, '_');
+// El microondas aparece como "MMOO_01", "MMOO 01" o "LTE_CM_MMOO_01" según el informe: todos cuentan como el mismo sitio.
+const claveSitio = (s: string) => {
+  const limpio = s.trim().toUpperCase().replace(/[\s_]+/g, '_');
+  const mmoo = limpio.match(/MMOO_?(\d+)$/);
+  return mmoo ? `MMOO_${mmoo[1]}` : limpio;
+};
 
 /** Cuenta, para cada turno de la semana actual, los sitios con mantención hecha y los que faltan. */
 export function estadoMantencionPorTurno(
