@@ -172,6 +172,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
   const [actividadesPendientes, setActividadesPendientes] = useState<string[]>(['']);
   const [personalQuitado, setPersonalQuitado] = useState<string[]>([]);
   const [personalAgregado, setPersonalAgregado] = useState<Firmante[]>([]);
+  const [personalElegido, setPersonalElegido] = useState('');
   const [nuevoNombre, setNuevoNombre] = useState('');
   const [nuevoCargo, setNuevoCargo] = useState('');
   const [seccionesImagenes, setSeccionesImagenes] = useState<SeccionImagenes[]>(DEFAULT_SECCIONES_IMAGENES);
@@ -461,22 +462,10 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     () => [...personalUltimoDia.filter(p => !personalQuitado.includes(p.nombre)), ...personalAgregado.filter(p => p.nombre.trim())],
     [personalUltimoDia, personalQuitado, personalAgregado],
   );
-  // Lista para elegir: el personal completo del turno que corresponde al último día del cierre (igual que en el Informe Diario),
-  // más quien se haya agregado a mano para que siempre se pueda desmarcar.
-  const poolPersonal = useMemo(() => {
-    const clave = (nombre: string) => nombre.trim().replace(/\.+$/, '').trim().toLowerCase();
-    const ultimo = diasSeleccionados[diasSeleccionados.length - 1];
-    const delTurno = ultimo ? getPersonalGuardado(letraDeFecha(ultimo.fecha), division) : [];
-    const vistos = new Set<string>();
-    const lista: Firmante[] = [];
-    [...delTurno, ...personalCierre].forEach(p => {
-      const k = clave(p.nombre);
-      if (!k || vistos.has(k)) return;
-      vistos.add(k);
-      lista.push({ nombre: p.nombre, cargo: p.cargo });
-    });
-    return lista;
-  }, [division, personalCierre, diasSeleccionados]);
+  // Desplegable igual que en el Informe Diario: personal del turno que corresponde al último día del cierre, y otros sugeridos.
+  const ultimoDiaCierre = diasSeleccionados[diasSeleccionados.length - 1];
+  const letraCierre = ultimoDiaCierre ? letraDeFecha(ultimoDiaCierre.fecha) : 'A';
+  const delTurnoCierre = useMemo(() => getPersonalGuardado(letraCierre, division), [letraCierre, division]);
   const estaEnCierre = (nombre: string) => personalCierre.some(p => p.nombre === nombre);
   const alternarPersonalCierre = (p: Firmante) => {
     if (estaEnCierre(p.nombre)) {
@@ -485,6 +474,12 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     }
     setPersonalQuitado(prev => prev.filter(n => n !== p.nombre));
     if (!personalUltimoDia.some(x => x.nombre === p.nombre)) setPersonalAgregado(prev => [...prev, { nombre: p.nombre, cargo: p.cargo }]);
+  };
+  const insertarPersonalElegido = () => {
+    if (!personalElegido) return;
+    const [nombre, cargo] = personalElegido.split('|');
+    if (nombre && !estaEnCierre(nombre)) alternarPersonalCierre({ nombre, cargo: cargo ?? '' });
+    setPersonalElegido('');
   };
   const quitarPersonalCierre = (nombre: string) => {
     if (personalUltimoDia.some(p => p.nombre === nombre)) setPersonalQuitado(prev => (prev.includes(nombre) ? prev : [...prev, nombre]));
@@ -1140,23 +1135,21 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
             ))}
             {personalCierre.length === 0 && <p className="text-xs text-gray-500">Sin personal. Agrega a alguien abajo.</p>}
           </div>
-          <div className="flex flex-wrap gap-2.5 mt-3">
-            <select
-              value=""
-              onChange={e => {
-                const elegido = poolPersonal.find(p => p.nombre === e.target.value);
-                if (elegido) alternarPersonalCierre(elegido);
-              }}
-              className="flex-1 min-w-[220px] p-2 border border-[#DCE1E6] rounded-md text-sm"
-              aria-label="Agregar integrante del turno"
-            >
-              <option value="">-- Agregar integrante del turno --</option>
-              <optgroup label={poolPersonal.length ? 'Turno del cierre' : 'Sin turno'}>
-                {poolPersonal.filter(p => !estaEnCierre(p.nombre)).map(p => (
-                  <option key={p.nombre} value={p.nombre}>{p.nombre}{p.cargo ? ` - ${p.cargo}` : ''}</option>
+          <div className="flex flex-wrap gap-2.5 mt-2.5">
+            <select value={personalElegido} onChange={e => setPersonalElegido(e.target.value)} className="flex-1 min-w-[220px] p-2 border border-[#DCE1E6] rounded-md text-sm">
+              <option value="">-- Seleccionar integrante del equipo --</option>
+              <optgroup label={`Turno ${letraCierre}`}>
+                {delTurnoCierre.map(p => (
+                  <option key={p.nombre} value={`${p.nombre}|${p.cargo}`}>{p.nombre} - {p.cargo}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Otros">
+                {config.personalSugerido.map(p => (
+                  <option key={p.nombre} value={`${p.nombre}|${p.cargo}`}>{p.nombre} - {p.cargo}</option>
                 ))}
               </optgroup>
             </select>
+            <button type="button" onClick={insertarPersonalElegido} disabled={!personalElegido} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] disabled:opacity-50">+ Insertar persona</button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 mt-3">
             <input type="text" value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarPersonalCierre(); } }} placeholder="Nombre" className="p-2 border border-[#DCE1E6] rounded-md text-sm" />
