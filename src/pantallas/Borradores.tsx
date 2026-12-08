@@ -1,6 +1,6 @@
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera, Plus, Cloud, Sun, Moon, History, Download, Loader2, Wrench, AlertTriangle, FileText, FileUp, Lock, Router } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera, Plus, Cloud, Sun, Moon, History, Download, Loader2, Wrench, AlertTriangle, FileText, FileUp, Lock, Router, Search, X } from 'lucide-react';
 import SelectorDivision from '../componentes/SelectorDivision';
 import logoPsinet from "../assets/logo_psinet.png";
 import logoEdificio from "../assets/LogoEdificio.png";
@@ -81,6 +81,25 @@ const ESTADOS = {
   finalizado: { etiqueta: 'Finalizado', clase: 'bg-green-100 text-green-700', boton: 'Abrir' },
 } as const;
 
+const normalizarBusqueda = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** Cada palabra buscada debe aparecer en alguno de los datos del informe (sin distinguir tildes ni mayúsculas). */
+const coincideBusqueda = (consulta: string, partes: (string | null | undefined)[]) => {
+  const palabras = normalizarBusqueda(consulta).split(/\s+/).filter(Boolean);
+  if (palabras.length === 0) return true;
+  const texto = normalizarBusqueda(partes.filter(Boolean).join(' '));
+  return palabras.every(p => texto.includes(p));
+};
+
+const textosDiario = (b: BorradorEntry): string[] => [
+  b.fecha, formatFechaLarga(b.fecha), nombreDiaSemana(b.fecha), b.turno === 'dia' ? 'dia' : 'noche',
+  `turno ${b.letraTurno}`, b.creadoNombre, ...b.personal.map(p => p.nombre), b.sinTurno ? 'no realizado' : '',
+];
+
+const textosOtro = (e: BorradorOtroEntry): string[] => [
+  e.titulo, e.fecha, formatFechaLarga(e.fecha), String(e.datos?.sitio ?? ''), ESTADOS[estadoBorradorOtro(e)].etiqueta,
+];
+
 export default function Borradores({
   borradores, tab, onTabChange, onOpen, onSemanaNocheNoRealizada, onDelete, onBack, onNew, onDownload, onDownloadOtro, descargandoId,
   tipoTab, onTipoTabChange,
@@ -101,6 +120,9 @@ export default function Borradores({
   const [guardandoSemana, setGuardandoSemana] = useState(false);
   // Semanas anteriores es una opción de la barra superior, como Informe Diario, Mantenimiento o Falla.
   const [verAnteriores, setVerAnteriores] = useState(false);
+  // Búsqueda por fecha, persona, sitio o turno. Filtra la pestaña que se está viendo.
+  const [busqueda, setBusqueda] = useState('');
+  const buscando = busqueda.trim() !== '';
   const { division, perfil, esAdmin } = useSesion();
   // Informes de otro turno o de días anteriores: solo supervisor, jefe de turno y administración los modifican.
   const editaAnteriores = editaInformesAnteriores(perfil, esAdmin, division);
@@ -117,8 +139,10 @@ export default function Borradores({
 
   const delTurnoActual = (turno: 'dia' | 'noche') =>
     borradores.filter(b => b.turno === turno && b.fecha >= semana.inicio && b.fecha <= semana.fin);
-  const lista = delTurnoActual(tabVisible).sort(porFechaAsc);
+  // Al buscar se revisan todos los informes del turno, no solo los 7 días de esta semana.
+  const lista = (buscando ? borradores.filter(b => b.turno === tabVisible) : delTurnoActual(tabVisible)).sort(porFechaAsc);
   const listaFiltrada = lista.filter(b => {
+    if (buscando && !coincideBusqueda(busqueda, textosDiario(b))) return false;
     if (filtro === 'pendientes') return !b.sinTurno && estadoBorrador(b) !== 'finalizado';
     if (filtro === 'finalizados') return !b.sinTurno && estadoBorrador(b) === 'finalizado';
     if (filtro === 'no_realizados') return Boolean(b.sinTurno);
@@ -132,7 +156,7 @@ export default function Borradores({
 
   // Semanas ya terminadas: siguen guardadas en la base de datos y se muestran agrupadas, de la más reciente a la más antigua.
   const mapaAnteriores = new Map<string, { semana: SemanaTurno; entries: BorradorEntry[] }>();
-  borradores.filter(b => b.turno === tabVisible && b.fecha < semana.inicio).sort(porFechaAsc).forEach(entry => {
+  borradores.filter(b => b.turno === tabVisible && b.fecha < semana.inicio && coincideBusqueda(busqueda, textosDiario(b))).sort(porFechaAsc).forEach(entry => {
     const sem = semanaDeFecha(entry.fecha);
     const grupo = mapaAnteriores.get(sem.inicio) ?? { semana: sem, entries: [] };
     grupo.entries.push(entry);
@@ -282,15 +306,40 @@ export default function Borradores({
       }
     : null;
 
+  const buscarOtro = (e: BorradorOtroEntry) => coincideBusqueda(busqueda, textosOtro(e));
+
   // Mantenimiento: la mantención preventiva y el mantenimiento de generador son informes distintos, cada uno con su lista.
   const gruposOtro = tipoTab === 'mantenimiento' && configOtro
     ? [
-        { clave: 'preventiva', titulo: 'Mantención preventiva', vacio: 'Aún no hay borradores de mantención preventiva.', lista: configOtro.lista.filter(e => esPreventiva(e.datos)) },
-        { clave: 'generador', titulo: 'Mantenimiento de generador', vacio: 'Aún no hay borradores de mantenimiento de generador.', lista: configOtro.lista.filter(e => !esPreventiva(e.datos)) },
+        { clave: 'preventiva', titulo: 'Mantención preventiva', vacio: 'Aún no hay borradores de mantención preventiva.', lista: configOtro.lista.filter(e => esPreventiva(e.datos) && buscarOtro(e)) },
+        { clave: 'generador', titulo: 'Mantenimiento de generador', vacio: 'Aún no hay borradores de mantenimiento de generador.', lista: configOtro.lista.filter(e => !esPreventiva(e.datos) && buscarOtro(e)) },
       ]
     : tipoTab === 'cpe' && configOtro
-    ? FORMATOS_CPE.map(f => ({ clave: f, titulo: NOMBRE_FORMATO_CPE[f], vacio: `Aún no hay borradores de ${NOMBRE_FORMATO_CPE[f].replace(/^./, c => c.toLowerCase())}.`, lista: configOtro.lista.filter(e => formatoDe(e.datos) === f) }))
+    ? FORMATOS_CPE.map(f => ({ clave: f, titulo: NOMBRE_FORMATO_CPE[f], vacio: `Aún no hay borradores de ${NOMBRE_FORMATO_CPE[f].replace(/^./, c => c.toLowerCase())}.`, lista: configOtro.lista.filter(e => formatoDe(e.datos) === f && buscarOtro(e)) }))
     : null;
+
+  // Los pendientes quedan a la vista; los finalizados se pliegan para no amontonar la lista.
+  const listaConFinalizados = (items: BorradorOtroEntry[]) => {
+    const activos = items.filter(e => estadoBorradorOtro(e) !== 'finalizado');
+    const terminados = items.filter(e => estadoBorradorOtro(e) === 'finalizado');
+    return (
+      <div className="space-y-3">
+        {activos.map(renderEntryOtro)}
+        {terminados.length > 0 && (
+          <details open={buscando} className="group rounded-lg border border-[#dce1e6] bg-white">
+            <summary className="flex items-center justify-between gap-2 px-4 py-3 cursor-pointer select-none">
+              <span className="flex items-center gap-2 text-sm font-bold text-[#0E4660]">
+                <ChevronDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+                Finalizados
+              </span>
+              <span className="rounded-full bg-green-50 px-3 py-0.5 text-xs font-bold text-green-700">{terminados.length}</span>
+            </summary>
+            <div className="space-y-3 border-t border-[#eef1f2] px-4 pb-4 pt-3">{terminados.map(renderEntryOtro)}</div>
+          </details>
+        )}
+      </div>
+    );
+  };
 
   const renderEntryOtro = (entry: BorradorOtroEntry) => {
     const estado = ESTADOS[estadoBorradorOtro(entry)];
@@ -425,6 +474,23 @@ export default function Borradores({
             <span className="sm:max-lg:hidden"><History size={15} /></span> Semanas anteriores
             <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${verAnteriores ? 'bg-white/20' : 'bg-gray-100 text-gray-500'}`}>{totalAnteriores}</span>
           </button>
+        </div>
+
+        <div className="relative">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden="true" />
+          <input
+            type="search"
+            value={busqueda}
+            onChange={e => setBusqueda(e.target.value)}
+            placeholder="Buscar por fecha, persona, sitio o turno"
+            aria-label="Buscar borradores"
+            className="w-full rounded-lg border border-[#DCE1E6] bg-white py-2.5 pl-10 pr-10 text-sm text-[#222] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#0E4660]/30"
+          />
+          {buscando && (
+            <button type="button" onClick={() => setBusqueda('')} aria-label="Limpiar búsqueda" className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-[#0E4660]">
+              <X size={15} />
+            </button>
+          )}
         </div>
 
         {verAnteriores ? (
@@ -621,13 +687,17 @@ export default function Borradores({
                     {grupo.lista.length === 0 ? (
                       <p className="panel p-4 text-center text-sm text-gray-500">{grupo.vacio}</p>
                     ) : (
-                      <div className="space-y-3">{grupo.lista.map(renderEntryOtro)}</div>
+                      listaConFinalizados(grupo.lista)
                     )}
                   </section>
                 ))}
               </div>
             ) : (
-              <div className="space-y-3">{configOtro?.lista.map(renderEntryOtro)}</div>
+              configOtro?.lista.filter(buscarOtro).length === 0 ? (
+                <div className="panel p-6 text-center text-sm text-gray-500">No hay borradores que coincidan con la búsqueda.</div>
+              ) : (
+                listaConFinalizados(configOtro?.lista.filter(buscarOtro) ?? [])
+              )
             )}
           </>
         )}
