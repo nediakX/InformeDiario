@@ -1892,14 +1892,28 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
   const alternarFinalizado = async () => {
     if (soloLectura) { showToast(MOTIVO_SOLO_LECTURA); return; }
     const finalizar = finalizadoEn === null;
+    // Reabierto a mano: no se vuelve a finalizar solo en esta sesión, aunque ya tenga todas sus fotos.
+    if (finalizar) reabiertosRef.current.delete(currentDraftId); else reabiertosRef.current.add(currentDraftId);
     try {
       const valor = await marcarFinalizado('borradores', currentDraftId, finalizar);
       setBorradores(prev => prev.map(b => (b.id === currentDraftId ? { ...b, finalizadoEn: valor } : b)));
       showToast(finalizar ? 'Informe finalizado: ya no aparece en la lista para continuar.' : 'Informe reabierto.');
     } catch (error) {
+      if (finalizar) reabiertosRef.current.add(currentDraftId); else reabiertosRef.current.delete(currentDraftId);
       showToast(mensajeErrorFinalizar(error, finalizar), true);
     }
   };
+
+  // Con todas las fotos el informe queda finalizado solo: se guarda la marca en la nube (el botón sigue
+  // disponible para finalizar o reabrir a mano). Si no hay conexión, se intenta de nuevo al volver a abrirlo.
+  const reabiertosRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (soloLectura || estadoEnLista !== 'finalizado' || finalizadoEn !== null) return;
+    if (reabiertosRef.current.has(currentDraftId)) return;
+    marcarFinalizado('borradores', currentDraftId, true)
+      .then(valor => setBorradores(prev => prev.map(b => (b.id === currentDraftId && !b.finalizadoEn ? { ...b, finalizadoEn: valor } : b))))
+      .catch(() => { /* sin conexión o aún no está en la nube: queda como finalizado por sus fotos */ });
+  }, [estadoEnLista, finalizadoEn, currentDraftId, soloLectura, setBorradores]);
 
   // Turno noche que no se realizó (solo para turno noche). No cuenta en los KPI y oculta los campos vacíos.
   const sinTurno = entryEnLista?.sinTurno ?? false;
