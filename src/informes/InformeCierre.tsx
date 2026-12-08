@@ -29,7 +29,7 @@ import { esErrorDeRed } from '../lib/conexion';
 import { esRegistroGG, esReportabilidadGG, imagenEstadoGeneradores, tamanoEnHoja, tieneReportabilidadGG } from './estadoGeneradores';
 import { imagenTablaMantenimiento, seccionTablaMantenimiento } from './tablaMantenimientoImagen';
 import { useImagenGG } from './useImagenEstadoGG';
-import { formatFechaEvidencia } from './diario/constantes';
+import { formatFechaEvidencia, getPersonalGuardado, PERSONAL_SUGERIDO_OTROS } from './diario/constantes';
 import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface InformeCierreProps {
@@ -461,6 +461,28 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     () => [...personalUltimoDia.filter(p => !personalQuitado.includes(p.nombre)), ...personalAgregado.filter(p => p.nombre.trim())],
     [personalUltimoDia, personalQuitado, personalAgregado],
   );
+  // Lista para elegir: dotación de los dos turnos y el personal sugerido, sin repetir nombres.
+  const poolPersonal = useMemo(() => {
+    const clave = (nombre: string) => nombre.trim().replace(/\.+$/, '').trim().toLowerCase();
+    const vistos = new Set<string>();
+    const lista: Firmante[] = [];
+    [...getPersonalGuardado('A', division), ...getPersonalGuardado('B', division), ...PERSONAL_SUGERIDO_OTROS, ...personalCierre].forEach(p => {
+      const k = clave(p.nombre);
+      if (!k || vistos.has(k)) return;
+      vistos.add(k);
+      lista.push({ nombre: p.nombre, cargo: p.cargo });
+    });
+    return lista;
+  }, [division, personalCierre]);
+  const estaEnCierre = (nombre: string) => personalCierre.some(p => p.nombre === nombre);
+  const alternarPersonalCierre = (p: Firmante) => {
+    if (estaEnCierre(p.nombre)) {
+      quitarPersonalCierre(p.nombre);
+      return;
+    }
+    setPersonalQuitado(prev => prev.filter(n => n !== p.nombre));
+    if (!personalUltimoDia.some(x => x.nombre === p.nombre)) setPersonalAgregado(prev => [...prev, { nombre: p.nombre, cargo: p.cargo }]);
+  };
   const quitarPersonalCierre = (nombre: string) => {
     if (personalUltimoDia.some(p => p.nombre === nombre)) setPersonalQuitado(prev => (prev.includes(nombre) ? prev : [...prev, nombre]));
     setPersonalAgregado(prev => prev.filter(p => p.nombre !== nombre));
@@ -1105,16 +1127,28 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
             <Users size={18} className="panel__summary-icon" strokeWidth={2.2} />
             4. Personal de turno
           </summary>
-          <p className="text-xs text-gray-500 mb-3">Parte con el personal del último día del cierre. Puedes quitar a alguien o agregar más personas.</p>
-          <div className="space-y-2">
-            {personalCierre.map((p, i) => (
-              <div key={`${p.nombre}-${i}`} className="flex gap-2 items-center">
-                <span className="flex-1 text-sm">{p.nombre}{p.cargo ? <span className="text-gray-500"> · {p.cargo}</span> : null}</span>
-                <button type="button" onClick={() => quitarPersonalCierre(p.nombre)} className="bg-red-50 text-red-700 p-2 rounded-md hover:bg-red-100" aria-label={`Quitar a ${p.nombre}`}><Trash2 size={15} /></button>
-              </div>
-            ))}
-            {personalCierre.length === 0 && <p className="text-xs text-gray-500">Sin personal. Agrega a alguien abajo.</p>}
+          <p className="text-xs text-gray-500 mb-3">Marca quién va en el cierre. Viene marcado el personal del último día. Si falta alguien, agrégalo abajo.</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {poolPersonal.map(p => {
+              const marcado = estaEnCierre(p.nombre);
+              return (
+                <button
+                  key={p.nombre}
+                  type="button"
+                  onClick={() => alternarPersonalCierre(p)}
+                  aria-pressed={marcado}
+                  className={`flex items-start gap-2 p-2.5 rounded-md border text-left text-sm transition-colors ${marcado ? 'border-[#0E4660] bg-[#d5e7f8]/50' : 'border-[#DCE1E6] bg-white hover:bg-[#f4f8fb]'}`}
+                >
+                  {marcado ? <CircleCheckBig size={16} className="text-[#0E4660] mt-0.5 shrink-0" /> : <Circle size={16} className="text-gray-400 mt-0.5 shrink-0" />}
+                  <span>
+                    <span className="block font-medium text-[#222]">{p.nombre}</span>
+                    {p.cargo ? <span className="block text-xs text-gray-500">{p.cargo}</span> : null}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <p className="text-xs text-gray-500 mt-3">En el cierre: {personalCierre.length} {personalCierre.length === 1 ? 'persona' : 'personas'}.</p>
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 mt-3">
             <input type="text" value={nuevoNombre} onChange={e => setNuevoNombre(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarPersonalCierre(); } }} placeholder="Nombre" className="p-2 border border-[#DCE1E6] rounded-md text-sm" />
             <input type="text" value={nuevoCargo} onChange={e => setNuevoCargo(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); agregarPersonalCierre(); } }} placeholder="Cargo" className="p-2 border border-[#DCE1E6] rounded-md text-sm" />
