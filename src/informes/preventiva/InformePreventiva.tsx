@@ -25,6 +25,7 @@ import { registrarActividad } from '../../lib/actividad';
 import { mapaFotosSubidas, aplicarFotosSubidas } from '../../lib/storage';
 import { borrandose, registrarDeshacer, reinsertar } from '../../lib/deshacer';
 import { type BorradorOtroEntry, upsertBorradorOtro, deleteBorradorOtro, contarFotosGenerico } from '../../datos/borradoresOtros';
+import { borrarRespaldoPreventiva, guardarRespaldoPreventiva, hayFotosPreventiva, leerRespaldoPreventiva } from './respaldoPreventiva';
 import { marcarFinalizado, mensajeErrorFinalizar } from '../../datos/finalizarInforme';
 import BotonAccionesInforme from '../../componentes/BotonAccionesInforme';
 import { letraDeFecha } from '../../datos/turnos';
@@ -200,6 +201,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     const d = datosRef.current;
     if (!d.secciones.some(s => s.fotos.some(f => f.photo)) && !enNubeRef.current) return;
     const t = setTimeout(() => {
+      const momento = Date.now();
       const entry: BorradorOtroEntry = {
         id: draftId, tipo: 'mantenimiento', division, fecha: d.fecha, savedAt: new Date().toISOString(),
         titulo: `Mantención preventiva · ${d.sitio.trim() || 'sin sitio'}`,
@@ -212,12 +214,50 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
           if (subidas.size) setSecciones(prev => aplicarFotosSubidas(prev, subidas));
           enNubeRef.current = true;
           setGuardadoEn(g.savedAt);
+          // La nube ya tiene todo lo guardado hasta este momento: el respaldo se borra solo si no tiene cambios posteriores.
+          void leerRespaldoPreventiva().then(r => { if (!r || r.cambiadoEn <= momento) void borrarRespaldoPreventiva(); });
         })
         .catch(error => { console.error('No se pudo guardar el borrador:', error); showToast('No se pudo sincronizar el borrador con la nube. Revisa tu conexión.', true); })
         .finally(() => setGuardando(false));
     }, 900);
     return () => clearTimeout(t);
   }, [draftId, division, fecha, sitio, sector, coordenadas, creadoNombre, creadoCargo, personal, secciones, horas]);
+
+  // --- Respaldo local: cada cambio (fotos incluidas) queda en este dispositivo al momento ---
+  const respaldoInicialRef = useRef(true);
+  useEffect(() => {
+    if (respaldoInicialRef.current) { respaldoInicialRef.current = false; return; }
+    const d = datosRef.current;
+    const cambiadoEn = Date.now();
+    const t = setTimeout(() => {
+      // Sin fotos y fuera de la nube no hay nada que proteger: se borra el respaldo anterior.
+      if (!hayFotosPreventiva(d) && !enNubeRef.current) { void borrarRespaldoPreventiva(); return; }
+      void guardarRespaldoPreventiva({ draftId, enNube: enNubeRef.current, cambiadoEn, datos: d });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [draftId, division, fecha, sitio, sector, coordenadas, creadoNombre, creadoCargo, personal, secciones, horas]);
+
+  // Al abrir: si quedó un respaldo con cambios que no llegaron a la nube (p. ej. se recargó tras tomar una foto), se recupera.
+  const respaldoLeidoRef = useRef(false);
+  useEffect(() => {
+    if (respaldoLeidoRef.current) return;
+    respaldoLeidoRef.current = true;
+    let vivo = true;
+    leerRespaldoPreventiva().then(r => {
+      if (!vivo || !r) return;
+      if (borradorInicial && r.draftId !== borradorInicial.id) return;
+      if (!hayFotosPreventiva(r.datos) && !r.enNube) { void borrarRespaldoPreventiva(); return; }
+      const i = estadoInicialPreventiva(r.datos as unknown as Record<string, unknown>, division);
+      setFecha(i.fecha); setSitio(i.sitio); setSector(i.sector); setCoordenadas(i.coordenadas);
+      setSitioAMano(!!r.datos.sitio && !carros.includes(r.datos.sitio));
+      setCreadoNombre(i.creadoNombre); setCreadoCargo(i.creadoCargo);
+      setPersonal(i.personal); setSecciones(i.secciones); setHoras(i.horas);
+      setDraftId(r.draftId);
+      enNubeRef.current = r.enNube;
+      showToast('Se recuperó la mantención que no había llegado a la nube.');
+    }).catch(() => { /* sin respaldo legible: se abre el informe normal */ });
+    return () => { vivo = false; };
+  }, [borradorInicial, division, carros]);
 
   // Finaliza (o reabre) el informe a mano: la nube guarda la marca y el formulario sigue igual.
   const alternarFinalizado = async () => {
@@ -232,6 +272,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
   };
 
   const borrarBorrador = () => {
+    void borrarRespaldoPreventiva();
     const idPrevio = draftId;
     const habia = enNubeRef.current;
     const guardadoPrevio = guardadoEn;
