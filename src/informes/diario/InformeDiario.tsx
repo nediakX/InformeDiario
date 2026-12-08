@@ -239,7 +239,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
               <button type="button" onClick={() => void d.alternarFinalizado()} className="btn-outline text-[#0E4660] px-3 py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center gap-1.5">
                 <RotateCcw size={14} /> Reabrir informe
               </button>
-            ) : d.estadoEnLista && d.estadoEnLista !== 'finalizado' ? (
+            ) : d.estadoEnLista ? (
               <button type="button" onClick={() => void d.alternarFinalizado()} className="btn-outline text-green-700 px-3 py-1.5 rounded-md text-xs font-bold hover:bg-green-50 flex items-center gap-1.5">
                 <CheckCircle2 size={14} /> Finalizar informe
               </button>
@@ -827,7 +827,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
             <button type="button" onClick={() => void d.alternarFinalizado()} className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-md border-2 border-[#0E4660] px-6 py-3.5 text-base font-bold text-[#0E4660] hover:bg-[#d5e7f8]">
               <RotateCcw size={18} /> Reabrir informe
             </button>
-          ) : d.estadoEnLista && d.estadoEnLista !== 'finalizado' ? (
+          ) : d.estadoEnLista ? (
             <button type="button" onClick={() => void d.alternarFinalizado()} className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-md border-2 border-green-600 bg-white px-6 py-3.5 text-base font-bold text-green-700 hover:bg-green-50">
               <CheckCircle2 size={18} /> Finalizar informe
             </button>
