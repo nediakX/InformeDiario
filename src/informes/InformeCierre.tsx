@@ -18,7 +18,7 @@ import { type BorradorEntry, fetchBorradores, subscribeBorradores, esSemillaSinE
 import { type BorradorOtroEntry, fetchBorradoresOtros, upsertBorradorOtro, deleteBorradorOtro, subscribeBorradoresOtros } from '../datos/borradoresOtros';
 import { formatFechaLarga, formatFechaPunto, formatDiaMes, hoyLocalISO, sumarDias } from '../datos/fechas';
 import { BLUE, ORANGE } from '../datos/plantillaWord';
-import { semanaDeFecha } from '../datos/turnos';
+import { letraDeFecha, semanaDeFecha } from '../datos/turnos';
 import { configDivision, type Firmante } from '../datos/divisiones';
 import { useSesion } from '../auth/sesion';
 import { dataUrlToUint8Array, resolveImageBytes, urlToBase64 } from '../lib/imagenes';
@@ -29,7 +29,7 @@ import { esErrorDeRed } from '../lib/conexion';
 import { esRegistroGG, esReportabilidadGG, imagenEstadoGeneradores, tamanoEnHoja, tieneReportabilidadGG } from './estadoGeneradores';
 import { imagenTablaMantenimiento, seccionTablaMantenimiento } from './tablaMantenimientoImagen';
 import { useImagenGG } from './useImagenEstadoGG';
-import { formatFechaEvidencia, getPersonalGuardado, PERSONAL_SUGERIDO_OTROS } from './diario/constantes';
+import { formatFechaEvidencia, getPersonalGuardado } from './diario/constantes';
 import DecoracionTemporada from '../componentes/DecoracionTemporada';
 
 interface InformeCierreProps {
@@ -461,19 +461,22 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
     () => [...personalUltimoDia.filter(p => !personalQuitado.includes(p.nombre)), ...personalAgregado.filter(p => p.nombre.trim())],
     [personalUltimoDia, personalQuitado, personalAgregado],
   );
-  // Lista para elegir: dotación de los dos turnos y el personal sugerido, sin repetir nombres.
+  // Lista para elegir: el personal completo del turno que corresponde al último día del cierre (igual que en el Informe Diario),
+  // más quien se haya agregado a mano para que siempre se pueda desmarcar.
   const poolPersonal = useMemo(() => {
     const clave = (nombre: string) => nombre.trim().replace(/\.+$/, '').trim().toLowerCase();
+    const ultimo = diasSeleccionados[diasSeleccionados.length - 1];
+    const delTurno = ultimo ? getPersonalGuardado(letraDeFecha(ultimo.fecha), division) : [];
     const vistos = new Set<string>();
     const lista: Firmante[] = [];
-    [...getPersonalGuardado('A', division), ...getPersonalGuardado('B', division), ...PERSONAL_SUGERIDO_OTROS, ...personalCierre].forEach(p => {
+    [...delTurno, ...personalCierre].forEach(p => {
       const k = clave(p.nombre);
       if (!k || vistos.has(k)) return;
       vistos.add(k);
       lista.push({ nombre: p.nombre, cargo: p.cargo });
     });
     return lista;
-  }, [division, personalCierre]);
+  }, [division, personalCierre, diasSeleccionados]);
   const estaEnCierre = (nombre: string) => personalCierre.some(p => p.nombre === nombre);
   const alternarPersonalCierre = (p: Firmante) => {
     if (estaEnCierre(p.nombre)) {
