@@ -1,3 +1,6 @@
+// Informe de falla de carro: datos de la falla, personal del equipo, evidencias y descarga en Word.
+// Guarda el borrador en la nube y en un respaldo local.
+
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useState, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { saveAs } from 'file-saver';

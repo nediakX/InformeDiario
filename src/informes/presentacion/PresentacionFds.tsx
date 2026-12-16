@@ -1,3 +1,6 @@
+// Presentación de fin de semana: genera el PowerPoint editable a partir de los datos del fin de semana.
+// La conclusión de la lámina 19 se puede redactar con IA a partir de las actividades de cada día.
+
 import { useEffect, useMemo, useState } from 'react';
 import { saveAs } from 'file-saver';
 import { Circle, CircleCheckBig, Loader2, Presentation, RefreshCw } from 'lucide-react';

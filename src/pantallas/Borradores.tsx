@@ -1,3 +1,6 @@
+// Pantalla de borradores: lista los informes en curso y finalizados por tipo, con búsqueda, y permite abrir,
+// descargar o eliminar cada uno.
+
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useState } from 'react';
 import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera, Plus, Cloud, Sun, Moon, History, Download, Loader2, Wrench, AlertTriangle, FileText, FileUp, Lock, Router, Search, X } from 'lucide-react';

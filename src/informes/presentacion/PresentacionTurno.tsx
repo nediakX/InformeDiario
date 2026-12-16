@@ -1,3 +1,5 @@
+// Presentación del turno: genera el PowerPoint del turno a partir de los datos del informe diario.
+
 import CuentaCabecera from '../../componentes/CuentaCabecera';
 import { useEffect, useMemo, useState } from 'react';
 import { saveAs } from 'file-saver';

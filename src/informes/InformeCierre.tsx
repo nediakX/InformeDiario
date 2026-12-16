@@ -1,3 +1,6 @@
+// Informe de cierre de turno: resumen de la semana, pendientes, personal de turno, secciones de imágenes y descarga en Word.
+// Toma el personal del último día del cierre y permite agregar o quitar personas.
+
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import type * as docx from 'docx';

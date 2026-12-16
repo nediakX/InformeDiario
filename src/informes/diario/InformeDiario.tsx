@@ -1,3 +1,6 @@
+// Informe Diario: formulario del informe de turno (datos generales, actividades, personal, fotos y evidencias).
+// Guarda el borrador en la nube y en un respaldo local, y genera el Word con el formato de PSINet.
+
 
 import CuentaCabecera from '../../componentes/CuentaCabecera';
 import { MOTIVO_FECHA, MOTIVO_SOLO_LECTURA } from '../../datos/permisosInforme';
