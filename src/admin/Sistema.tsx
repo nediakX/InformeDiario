@@ -154,7 +154,7 @@ export default function Sistema() {
         {huerfanas === null ? (
           <p className="viz-empty">Presiona "Buscar" para revisar el almacenamiento.</p>
         ) : huerfanas.length === 0 ? (
-          <p className="viz-empty">No hay fotos huérfanas. 👍</p>
+          <p className="viz-empty">No hay fotos huérfanas.</p>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">

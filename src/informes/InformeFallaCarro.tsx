@@ -588,7 +588,7 @@ export default function InformeFallaCarro({ onBack, borradorInicial = null }: In
                 {equiposPersonal.map(eq => (
                   <optgroup key={eq.etiqueta} label={eq.etiqueta}>{eq.personas.map(p => <option key={p.nombre} value={opcionPersonal(p)}>{p.nombre} — {p.cargo}</option>)}</optgroup>
                 ))}
-                <option value="__otro">✎ Otra persona / editar nombre o cargo…</option>
+                <option value="__otro">Otra persona / editar nombre o cargo…</option>
               </select>
             </div>
             {creadoAMano && (
