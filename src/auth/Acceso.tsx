@@ -151,6 +151,11 @@ export default function Acceso() {
         </p>
       </div>
 
+      {/* Aviso de caída: quitar este bloque cuando el servicio vuelva a estar disponible. */}
+      <div role="status" style={{ background: '#fff4e5', color: '#7a4b00', border: '1px solid #f5c26b', borderRadius: 8, padding: '10px 12px', fontSize: 14, marginBottom: 16 }}>
+        Página caída hasta nuevo aviso.
+      </div>
+
       <form onSubmit={handleSubmit} noValidate>
         {isRegister && (
           <>
