@@ -163,6 +163,7 @@ export const CONFIG_DIVISION: Record<Division, ConfigDivision> = {
       { nombre: 'Carolina Klenner.', cargo: 'Gerenta de Personas.' },
       { nombre: 'Juan Morata.', cargo: 'Ingeniero Especialista.' },
       { nombre: 'Cesar Orellana.', cargo: 'Administrador de Contrato.' },
+      { nombre: 'Ricardo Riquelme.', cargo: 'Electromecanico.' },
     ],
     diario: {
       revisadoText: 'Juan Morata\nJuan Saavedra',
