@@ -16,6 +16,7 @@ import { casiCompleto } from '../lib/fotos';
 import { MOTIVO_CPE, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, esEncargadoCPE, puedeEditarCPE, puedeEditarDiario } from '../datos/permisosInforme';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe } from '../informes/cpe/modelo';
+import { borrarTodosLosBorradores } from '../datos/borrarTodo';
 
 type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
 
@@ -127,6 +128,23 @@ export default function Borradores({
   const [busqueda, setBusqueda] = useState('');
   const buscando = busqueda.trim() !== '';
   const { division, perfil, esAdmin } = useSesion();
+  // Solo administración: borrado masivo de todos los borradores y sus fotos (exige escribir una frase).
+  const [confirmarBorrarTodo, setConfirmarBorrarTodo] = useState(false);
+  const [textoBorrarTodo, setTextoBorrarTodo] = useState('');
+  const [borrandoTodo, setBorrandoTodo] = useState(false);
+  const cerrarBorrarTodo = () => { setConfirmarBorrarTodo(false); setTextoBorrarTodo(''); };
+  const ejecutarBorrarTodo = async () => {
+    setBorrandoTodo(true);
+    try {
+      await borrarTodosLosBorradores();
+      cerrarBorrarTodo();
+    } catch (error) {
+      console.error('No se pudieron borrar todos los borradores:', error);
+      window.alert('No se pudo completar el borrado. Revisa la conexión y el estado del proyecto, y vuelve a intentar.');
+    } finally {
+      setBorrandoTodo(false);
+    }
+  };
   // Informes de otro turno o de días anteriores: solo supervisor, jefe de turno y administración los modifican.
   const editaAnteriores = editaInformesAnteriores(perfil, esAdmin, division);
   // Andina trabaja solo el Turno Día: la pestaña Noche y la opción de crear uno de noche aparecen
@@ -436,6 +454,11 @@ export default function Borradores({
           </button>
           <SelectorDivision className="ml-auto sm:ml-0 sm:mr-auto" />
           <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
+            {esAdmin && (
+              <button type="button" onClick={() => setConfirmarBorrarTodo(true)} className="bg-red-50 text-red-700 px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-red-100 flex items-center justify-center gap-1.5 whitespace-nowrap" title="Solo administración: elimina todos los borradores y sus fotos">
+                <Trash2 size={14} /> Borrar todo
+              </button>
+            )}
             <button type="button" onClick={onImportar} className="btn-outline text-[#0E4660] px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center justify-center gap-1.5 whitespace-nowrap" title="Recuperar un informe borrado desde su Word">
               <FileUp size={14} /> <span className="sm:hidden">Importar Word</span><span className="hidden sm:inline">Importar desde Word</span>
             </button>
@@ -732,6 +755,39 @@ export default function Borradores({
             <div className="flex justify-end">
               <button type="button" onClick={() => setNuevoOpen(false)} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50">
                 Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmarBorrarTodo && (
+        <div className="fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
+          <div className="modal-anim w-full max-w-md bg-white rounded-xl p-6 shadow-xl space-y-4">
+            <h2 className="text-lg font-bold text-red-700">Borrar todos los borradores</h2>
+            <p className="text-sm text-gray-600">
+              Se eliminan todos los borradores de todas las divisiones y sus fotos de la nube. Esta acción no se puede deshacer.
+            </p>
+            <label className="block text-sm text-gray-700">
+              Para confirmar, escribe <strong>BORRAR TODO</strong>
+              <input
+                value={textoBorrarTodo}
+                onChange={e => setTextoBorrarTodo(e.target.value)}
+                className="mt-1 w-full border border-[#DCE1E6] rounded-md px-3 py-2 text-sm"
+                autoFocus
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" disabled={borrandoTodo} onClick={cerrarBorrarTodo} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50 disabled:opacity-40">
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={textoBorrarTodo !== 'BORRAR TODO' || borrandoTodo}
+                onClick={() => void ejecutarBorrarTodo()}
+                className="bg-red-700 text-white rounded-md px-3 py-2 text-sm font-bold hover:bg-red-800 disabled:opacity-40"
+              >
+                {borrandoTodo ? 'Borrando…' : 'Borrar todo'}
               </button>
             </div>
           </div>
