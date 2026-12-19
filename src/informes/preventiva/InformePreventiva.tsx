@@ -196,13 +196,29 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
   const [finalizadoDe, setFinalizadoDe] = useState<{ id: string; en: string | null }>(() => ({ id: borradorInicial?.id ?? '', en: borradorInicial?.finalizadoEn ?? null }));
   const finalizadoEn = finalizadoDe.id === draftId ? finalizadoDe.en : null;
   const fotosCompletas = (() => { const c = contarFotosGenerico(datos); return c.total > 0 && c.llenas >= c.total; })();
+  // Cambios que aún esperan para guardarse (nube o respaldo): se guardan al ocultar la pestaña o salir.
+  const pendienteNubeRef = useRef<{ t: ReturnType<typeof setTimeout>; ejecutar: () => void } | null>(null);
+  const pendienteRespaldoRef = useRef<{ t: ReturnType<typeof setTimeout>; ejecutar: () => void } | null>(null);
+  useEffect(() => {
+    const vaciar = () => {
+      const r = pendienteRespaldoRef.current; if (r) { clearTimeout(r.t); r.ejecutar(); }
+      const n = pendienteNubeRef.current; if (n) { clearTimeout(n.t); n.ejecutar(); }
+    };
+    const alOcultar = () => { if (document.visibilityState === 'hidden') vaciar(); };
+    window.addEventListener('pagehide', vaciar);
+    document.addEventListener('visibilitychange', alOcultar);
+    return () => { window.removeEventListener('pagehide', vaciar); document.removeEventListener('visibilitychange', alOcultar); };
+  }, []);
+
   const primeraVezRef = useRef(true);
   useEffect(() => {
     if (primeraVezRef.current) { primeraVezRef.current = false; return; }
     if (pausarRef.current) { pausarRef.current = false; return; }
     const d = datosRef.current;
+    pendienteNubeRef.current = null;
     if (!d.secciones.some(s => s.fotos.some(f => f.photo)) && !enNubeRef.current) return;
-    const t = setTimeout(() => {
+    const ejecutar = () => {
+      pendienteNubeRef.current = null;
       const momento = Date.now();
       const entry: BorradorOtroEntry = {
         id: draftId, tipo: 'mantenimiento', division, fecha: d.fecha, savedAt: new Date().toISOString(),
@@ -221,7 +237,9 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         })
         .catch(error => { console.error('No se pudo guardar el borrador:', error); showToast('No se pudo sincronizar el borrador con la nube. Revisa tu conexión.', true); })
         .finally(() => setGuardando(false));
-    }, 900);
+    };
+    const t = setTimeout(ejecutar, 900);
+    pendienteNubeRef.current = { t, ejecutar };
     return () => clearTimeout(t);
   }, [draftId, division, fecha, sitio, sector, coordenadas, creadoNombre, creadoCargo, personal, secciones, horas]);
 
@@ -231,11 +249,14 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     if (respaldoInicialRef.current) { respaldoInicialRef.current = false; return; }
     const d = datosRef.current;
     const cambiadoEn = Date.now();
-    const t = setTimeout(() => {
+    const ejecutar = () => {
+      pendienteRespaldoRef.current = null;
       // Sin fotos y fuera de la nube no hay nada que proteger: se borra el respaldo anterior.
       if (!hayFotosPreventiva(d) && !enNubeRef.current) { void borrarRespaldoPreventiva(); return; }
       void guardarRespaldoPreventiva({ draftId, enNube: enNubeRef.current, cambiadoEn, datos: d });
-    }, 300);
+    };
+    const t = setTimeout(ejecutar, 300);
+    pendienteRespaldoRef.current = { t, ejecutar };
     return () => clearTimeout(t);
   }, [draftId, division, fecha, sitio, sector, coordenadas, creadoNombre, creadoCargo, personal, secciones, horas]);
 
