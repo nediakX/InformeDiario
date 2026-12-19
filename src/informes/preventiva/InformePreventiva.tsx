@@ -352,7 +352,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         onClick={() => setSeleccion({ seccion: s.id, foto: f.id })}>
         <button type="button" aria-label="Quitar foto del informe" title="Quitar esta foto del informe (se puede restaurar)"
           onClick={e => { e.stopPropagation(); setConfirmarFoto({ sid: s.id, fid: f.id, accion: 'ocultar' }); }}
-          className="absolute -top-2.5 -right-2.5 z-10 w-9 h-9 rounded-full bg-white border border-[#DCE1E6] text-red-700 shadow-md flex items-center justify-center hover:bg-red-50 active:bg-red-100">
+          className="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-white border border-[#DCE1E6] text-red-700 shadow-sm flex items-center justify-center hover:bg-red-50 active:bg-red-100">
           <X size={18} />
         </button>
         <div className="w-[92px] flex-none">
