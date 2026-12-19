@@ -171,6 +171,8 @@ export const contarFotosGenerico = (datos: unknown): { total: number; llenas: nu
     if (Array.isArray(nodo)) { nodo.forEach(recorrer); return; }
     if (nodo && typeof nodo === "object") {
       const obj = nodo as Record<string, unknown>;
+      // Una sección desmarcada ("Incluir" apagado en Preventiva) no va al informe: no cuenta sus fotos.
+      if (obj.activa === false) return;
       if ("photo" in obj) {
         total += 1;
         if (obj.photo) llenas += 1;
