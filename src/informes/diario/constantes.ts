@@ -80,7 +80,6 @@ export const DEFAULT_PERSONAL: PersonalItem[] = [
   { nombre: "Kevin Guerrero.", cargo: "Técnico Telecomunicaciones." },
   { nombre: "Vanesa Aguilar.", cargo: "Técnico Telecomunicaciones." },
   { nombre: "Nicolas Bahamondes.", cargo: "Líder Técnico" },
-  { nombre: "Ricardo Riquelme.", cargo: "Electromecanico" },
   { nombre: "Claudia Droguett.", cargo: "Experta SSO" }
 ];
 
