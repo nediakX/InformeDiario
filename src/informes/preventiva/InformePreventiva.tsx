@@ -102,6 +102,12 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
 
   const [personal, setPersonal] = useState<PersonaPrev[]>(inicial.personal);
   const personalDrag = useDragReorder(personal, setPersonal);
+  // Título de la pestaña: muestra el sitio y el tipo de informe (se restaura al salir).
+  useEffect(() => {
+    const anterior = document.title;
+    document.title = `${sitio.trim() || 'Sin sitio'} · Mantención preventiva · Psinet`;
+    return () => { document.title = anterior; };
+  }, [sitio]);
   const [confirmarFoto, setConfirmarFoto] = useState<{ sid: string; fid: string; accion: 'ocultar' | 'borrar' } | null>(null);
   const [secciones, setSecciones] = useState<SeccionPrev[]>(inicial.secciones);
   const [horas, setHoras] = useState<HorasBitacora>(inicial.horas);
