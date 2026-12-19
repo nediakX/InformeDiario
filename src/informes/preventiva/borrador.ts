@@ -88,7 +88,7 @@ export function armarDatosPreventiva(e: EstadoPreventiva, division: Division): D
 
 /** Fotos cargadas en las secciones activas. */
 export const fotosCargadasPreventiva = (e: Pick<EstadoPreventiva, 'secciones'>) =>
-  e.secciones.filter(s => s.activa).reduce((n, s) => n + s.fotos.filter(f => f.photo).length, 0);
+  e.secciones.filter(s => s.activa).reduce((n, s) => n + s.fotos.filter(f => f.photo && !f.oculta).length, 0);
 
 /** Lo que falta para poder armar el Word (null si está todo). */
 export function faltaParaWordPreventiva(e: EstadoPreventiva): string | null {

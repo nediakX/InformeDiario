@@ -261,9 +261,9 @@ export function armarCuerpo(d: DatosPreventiva, img: Map<string, ImagenWord>): s
   // --- Secciones con fotos (cada una con sus tablas), paginadas ---
   let usado = 0;
   const nuevaHoja = () => { partes.push(SALTO); usado = 0; };
-  const secciones = d.secciones.filter(s => s.activa && s.fotos.some(f => f.photo));
+  const secciones = d.secciones.filter(s => s.activa && s.fotos.some(f => f.photo && !f.oculta));
   secciones.forEach((s, idx) => {
-    const fotos = s.fotos.filter(f => f.photo);
+    const fotos = s.fotos.filter(f => f.photo && !f.oculta);
     const bloques = bloquesDeFotos(fotos, img);
     const altoTitulo = s.mostrarTitulo ? ALTO_TITULO : ALTO_ESPACIO;
     const total = altoTitulo + bloques.reduce((n, b) => n + b.alto + ALTO_ESPACIO, 0);

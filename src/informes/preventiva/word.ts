@@ -19,7 +19,7 @@ export async function generarPreventivaWord(d: DatosPreventiva): Promise<Blob> {
   if (!docXml || !relsXml || !headerXml) throw new Error('La plantilla de la mantención preventiva está dañada.');
 
   // Fotos: cada imagen distinta se agrega una sola vez al documento.
-  const fuentes = [...new Set(d.secciones.filter(s => s.activa).flatMap(s => s.fotos.map(f => f.photo)).filter((p): p is string => !!p))];
+  const fuentes = [...new Set(d.secciones.filter(s => s.activa).flatMap(s => s.fotos.filter(f => !f.oculta).map(f => f.photo)).filter((p): p is string => !!p))];
   const img = new Map<string, ImagenWord>();
   const rels: string[] = [];
   await Promise.all(fuentes.map(async (src, i) => {

@@ -25,6 +25,8 @@ export interface FotoPrev {
   /** Medición que va en negrita bajo la descripción (ej: "56,6 VDC"). undefined = la casilla no lleva medición. */
   valor?: string;
   photo: string | null;
+  /** Foto quitada con la X: no sale en el informe ni en el conteo, pero se conserva para restaurarla. */
+  oculta?: boolean;
 }
 
 export type ClaveSeccion =
@@ -38,8 +40,6 @@ export interface SeccionPrev {
   /** La vista general del sitio no lleva título en el informe de referencia. */
   mostrarTitulo: boolean;
   activa: boolean;
-  /** Bloque quitado del informe: sale de la lista pero sus fotos se conservan para restaurarlo. */
-  quitada?: boolean;
   /** Cantidad (bancos de baterías, dados de concreto…) para las secciones que se repiten. */
   cantidad?: number;
   /** Enlaces de MMOO revisados (sección de consolas). */
@@ -267,7 +267,7 @@ export const casillaNueva = (formato: FormatoFoto = 'par'): FotoPrev =>
 
 /** Actividades de la descripción según las secciones que van en el informe. */
 /** La sección va en el informe: está incluida y tiene al menos una foto. */
-const vaEnInforme = (secciones: SeccionPrev[], k: ClaveSeccion) => secciones.some(s => s.clave === k && s.activa && s.fotos.some(f => f.photo));
+const vaEnInforme = (secciones: SeccionPrev[], k: ClaveSeccion) => secciones.some(s => s.clave === k && s.activa && s.fotos.some(f => f.photo && !f.oculta));
 
 export function actividadesDeSecciones(secciones: SeccionPrev[]): string[] {
   const activa = (k: ClaveSeccion) => vaEnInforme(secciones, k);

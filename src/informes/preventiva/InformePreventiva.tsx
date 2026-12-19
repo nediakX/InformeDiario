@@ -148,6 +148,8 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     if (!photo) { showToast(MENSAJE_FOTO_ILEGIBLE, true); return; }
     cambiarFoto(sid, fid, { photo });
   };
+  const ocultarFoto = (sid: string, fid: string, oculta: boolean) =>
+    cambiarSeccion(sid, s => ({ ...s, fotos: s.fotos.map(f => (f.id === fid ? { ...f, oculta } : f)) }));
   const quitarCasilla = (sid: string, fid: string) => {
     const s = secciones.find(x => x.id === sid);
     const i = s?.fotos.findIndex(f => f.id === fid) ?? -1;
@@ -155,7 +157,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     cambiarSeccion(sid, x => ({ ...x, fotos: x.fotos.filter(f => f.id !== fid) }));
     if (quitada) registrarDeshacer('Se quitó una casilla de foto', () => cambiarSeccion(sid, x => ({ ...x, fotos: reinsertar(x.fotos, i, quitada) })));
   };
-  const totalFotos = secciones.filter(s => s.activa).reduce((n, s) => n + s.fotos.length, 0);
+  const totalFotos = secciones.filter(s => s.activa).reduce((n, s) => n + s.fotos.filter(f => !f.oculta).length, 0);
   const fotosListas = fotosCargadasPreventiva({ secciones });
 
   // Ctrl+V sobre la casilla elegida; la selección avanza sola a la siguiente casilla vacía.
@@ -169,7 +171,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
       if (!file) return;
       e.preventDefault();
       void asignarFoto(seleccion.seccion, seleccion.foto, file);
-      const casillas = seccionesRef.current.filter(s => s.activa).flatMap(s => s.fotos.map(f => ({ seccion: s.id, foto: f.id, vacia: !f.photo })));
+      const casillas = seccionesRef.current.filter(s => s.activa).flatMap(s => s.fotos.filter(f => !f.oculta).map(f => ({ seccion: s.id, foto: f.id, vacia: !f.photo })));
       const idx = casillas.findIndex(c => c.foto === seleccion.foto);
       const siguiente = casillas.slice(idx + 1).find(c => c.vacia);
       setSeleccion(siguiente ? { seccion: siguiente.seccion, foto: siguiente.foto } : null);
@@ -320,10 +322,10 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         onClick={() => setSeleccion({ seccion: s.id, foto: f.id })}>
         <div className="w-[92px] flex-none">
           <div className="relative">
-            <img src={f.photo || PLACEHOLDER} alt="" onClick={e => { if (f.photo) { e.stopPropagation(); setFotoAmpliada(fotoConBloque(s.fotos.map(x => x.photo), s.fotos.indexOf(f), s.titulo, s.fotos.map(leyendaCasilla))); } }}
+            <img src={f.photo || PLACEHOLDER} alt="" onClick={e => { if (f.photo) { e.stopPropagation(); setFotoAmpliada(fotoConBloque(s.fotos.filter(x => !x.oculta).map(x => x.photo), s.fotos.filter(x => !x.oculta).indexOf(f), s.titulo, s.fotos.filter(x => !x.oculta).map(leyendaCasilla))); } }}
               className={`w-full h-[68px] object-cover rounded bg-[#eef1f2] ${f.photo ? 'cursor-zoom-in' : ''}`} />
             {f.photo ? (
-              <span className="absolute top-1 right-1 bg-[#1e8e3e] text-white rounded-full w-4 h-4 flex items-center justify-center"><Check size={11} /></span>
+              <span className="absolute bottom-1 right-1 bg-[#1e8e3e] text-white rounded-full w-4 h-4 flex items-center justify-center"><Check size={11} /></span>
             ) : (
               <span className="absolute inset-0 flex items-center justify-center text-[10px] text-gray-400 pointer-events-none">{elegida ? 'Ctrl+V' : 'Sin foto'}</span>
             )}
@@ -331,6 +333,9 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               <button type="button" aria-label="Copiar imagen" onClick={async e => { e.stopPropagation(); const ok = await copiarImagenAlPortapapel(f.photo!); showToast(ok ? 'Imagen copiada.' : 'No se pudo copiar la imagen.', !ok); }}
                 className="absolute top-1 left-1 bg-black/55 text-white rounded-full w-5 h-5 flex items-center justify-center"><Copy size={11} /></button>
             )}
+          <button type="button" aria-label="Quitar foto del informe" title="Quitar esta foto del informe (se puede restaurar)"
+            onClick={e => { e.stopPropagation(); ocultarFoto(s.id, f.id, true); }}
+            className="absolute top-1 right-1 bg-black/55 text-white rounded-full w-5 h-5 flex items-center justify-center"><X size={11} /></button>
           </div>
           <input type="file" accept="image/*" capture="environment" id={`pv-cam-${f.id}`} className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) void asignarFoto(s.id, f.id, file); e.target.value = ''; }} />
           <input type="file" accept="image/*" id={`pv-gal-${f.id}`} className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) void asignarFoto(s.id, f.id, file); e.target.value = ''; }} />
@@ -496,27 +501,19 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         <Panel icono={<Camera size={18} className="panel__summary-icon" />} titulo="3. Fotos" resumen={`${fotosListas}/${totalFotos}`}>
           <p className="text-xs text-gray-500 mb-3">Toca una casilla y toma la foto, elígela de la galería o pégala con Ctrl+V (pasa sola a la siguiente vacía). Las casillas sin foto no salen en el Word; quita las secciones que no apliquen al sitio.</p>
           <div className="space-y-3">
-            {secciones.filter(s => !s.quitada).map(s => {
+            {secciones.map(s => {
               const cant = CANTIDAD_DE[s.clave];
-              const listas = s.fotos.filter(f => f.photo).length;
+              const visibles = s.fotos.filter(f => !f.oculta);
+              const listas = visibles.filter(f => f.photo).length;
               return (
                 <details key={s.id} open={s.activa} className={`rounded-lg border ${s.activa ? 'border-[#cfdbe3] bg-[#f7fafc]' : 'border-dashed border-[#DCE1E6] bg-white opacity-70'}`}>
                   <summary className="flex items-center gap-2 p-2.5 cursor-pointer list-none">
                     <ChevronDown size={15} className="text-gray-400 flex-none" />
                     <span className="font-bold text-sm text-[#0E4660] flex-1 min-w-0 truncate">{s.titulo}</span>
-                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${listas === s.fotos.length && listas ? 'bg-[#e6f4ea] text-[#1e6b34]' : 'bg-gray-100 text-gray-500'}`}>{listas}/{s.fotos.length}</span>
+                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${listas === visibles.length && listas ? 'bg-[#e6f4ea] text-[#1e6b34]' : 'bg-gray-100 text-gray-500'}`}>{listas}/{visibles.length}</span>
                     <label className="flex items-center gap-1 text-[11px] font-bold text-gray-600" onClick={e => e.stopPropagation()}>
                       <input type="checkbox" checked={s.activa} onChange={e => cambiarSeccion(s.id, x => ({ ...x, activa: e.target.checked }))} /> Incluir
                     </label>
-                    <button
-                      type="button"
-                      title="Quitar este bloque del informe (se puede restaurar)"
-                      aria-label="Quitar bloque"
-                      onClick={e => { e.preventDefault(); e.stopPropagation(); cambiarSeccion(s.id, x => ({ ...x, quitada: true, activa: false })); }}
-                      className="p-1 rounded text-red-600 hover:bg-red-50 flex-none"
-                    >
-                      <Trash2 size={14} />
-                    </button>
                   </summary>
                   {s.activa && (
                     <div className="px-2.5 pb-2.5 space-y-2">
@@ -556,8 +553,18 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
                         </div>
                       )}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        {s.fotos.map(f => fotoCasilla(s, f))}
+                        {visibles.map(f => fotoCasilla(s, f))}
                       </div>
+                      {s.fotos.some(f => f.oculta) && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500">
+                          <span>Quitadas:</span>
+                          {s.fotos.filter(f => f.oculta).map(f => (
+                            <button key={f.id} type="button" onClick={() => ocultarFoto(s.id, f.id, false)} className="btn-mini flex items-center gap-1">
+                              <RotateCcw size={11} /> {leyendaCasilla(f).slice(0, 40) || 'Foto'}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       <button type="button" onClick={() => cambiarSeccion(s.id, x => ({ ...x, fotos: [...x.fotos, casillaNueva(x.clave === 'consolas' ? 'consola' : x.clave === 'documentacion' ? 'doc' : 'par')] }))} className={btnSec}>
                         <Plus size={13} /> Agregar foto
                       </button>
@@ -567,21 +574,6 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               );
             })}
           </div>
-          {secciones.some(s => s.quitada) && (
-            <div className="mt-3 rounded-lg border border-dashed border-[#DCE1E6] bg-white p-2.5">
-              <p className="text-xs font-bold text-gray-500 mb-2">Bloques quitados</p>
-              <div className="space-y-1.5">
-                {secciones.filter(s => s.quitada).map(s => (
-                  <div key={s.id} className="flex items-center gap-2 text-sm">
-                    <span className="flex-1 min-w-0 truncate text-gray-600">{s.titulo}</span>
-                    <span className="text-[11px] text-gray-400">{s.fotos.filter(f => f.photo).length} fotos</span>
-                    <button type="button" onClick={() => cambiarSeccion(s.id, x => ({ ...x, quitada: false, activa: true }))}
-                      className="btn-mini flex items-center gap-1"><RotateCcw size={12} /> Restaurar</button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
           <button type="button" onClick={() => setSecciones(prev => [...prev, { ...seccionExtra(), fotos: [casillaNueva(), casillaNueva()] }])} className={`${btnSec} mt-3`}>
             <Plus size={13} /> Agregar sección
           </button>
