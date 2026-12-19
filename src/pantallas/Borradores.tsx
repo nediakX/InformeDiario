@@ -7,8 +7,8 @@ import { ArrowLeft, ChevronDown, Trash2, FolderOpen, CalendarDays, Users, Camera
 import SelectorDivision from '../componentes/SelectorDivision';
 import logoPsinet from "../assets/logo_psinet.png";
 import logoEdificio from "../assets/LogoEdificio.png";
-import { type BorradorEntry, compararInformes, contarFotos, esSemillaSinEditar, estadoBorrador, informeDelTurno } from '../datos/borradoresDiario';
-import { type BorradorOtroEntry, contarFotosGenerico, estadoBorradorOtro } from '../datos/borradoresOtros';
+import { type BorradorEntry, compararInformes, contarFotos, deleteBorradores, esSemillaSinEditar, estadoBorrador, informeDelTurno } from '../datos/borradoresDiario';
+import { type BorradorOtroEntry, contarFotosGenerico, deleteBorradorOtro, estadoBorradorOtro } from '../datos/borradoresOtros';
 import { formatDiaMes, formatFechaLarga, hoyLocalISO, nombreDiaSemana, sumarDias } from '../datos/fechas';
 import { type SemanaTurno, DIAS_POR_TURNO, semanaDeFecha, turnosDeDivision } from '../datos/turnos';
 import { useSesion } from '../auth/sesion';
@@ -16,7 +16,6 @@ import { casiCompleto } from '../lib/fotos';
 import { MOTIVO_CPE, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, esEncargadoCPE, puedeEditarCPE, puedeEditarDiario } from '../datos/permisosInforme';
 import { esPreventiva } from '../informes/preventiva/modelo';
 import { FORMATOS_CPE, NOMBRE_FORMATO_CPE, formatoDe } from '../informes/cpe/modelo';
-import { borrarTodosLosBorradores } from '../datos/borrarTodo';
 
 type TipoBorradorTab = 'diario' | 'mantenimiento' | 'falla' | 'cpe';
 
@@ -128,23 +127,6 @@ export default function Borradores({
   const [busqueda, setBusqueda] = useState('');
   const buscando = busqueda.trim() !== '';
   const { division, perfil, esAdmin } = useSesion();
-  // Solo administración: borrado masivo de todos los borradores y sus fotos (exige escribir una frase).
-  const [confirmarBorrarTodo, setConfirmarBorrarTodo] = useState(false);
-  const [textoBorrarTodo, setTextoBorrarTodo] = useState('');
-  const [borrandoTodo, setBorrandoTodo] = useState(false);
-  const cerrarBorrarTodo = () => { setConfirmarBorrarTodo(false); setTextoBorrarTodo(''); };
-  const ejecutarBorrarTodo = async () => {
-    setBorrandoTodo(true);
-    try {
-      await borrarTodosLosBorradores();
-      cerrarBorrarTodo();
-    } catch (error) {
-      console.error('No se pudieron borrar todos los borradores:', error);
-      window.alert('No se pudo completar el borrado. Revisa la conexión y el estado del proyecto, y vuelve a intentar.');
-    } finally {
-      setBorrandoTodo(false);
-    }
-  };
   // Informes de otro turno o de días anteriores: solo supervisor, jefe de turno y administración los modifican.
   const editaAnteriores = editaInformesAnteriores(perfil, esAdmin, division);
   // Andina trabaja solo el Turno Día: la pestaña Noche y la opción de crear uno de noche aparecen
@@ -212,6 +194,69 @@ export default function Borradores({
     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F5B300] text-white">En turno</span>
   );
 
+  // Solo administración: se marcan borradores y se eliminan juntos (con sus fotos).
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(() => new Set());
+  const [confirmarEliminarSel, setConfirmarEliminarSel] = useState(false);
+  const [eliminandoSel, setEliminandoSel] = useState(false);
+  const seleccionableDiario = (b: BorradorEntry) => !esSemillaSinEditar(b) && puedeEditarDiario(b, editaAnteriores);
+  const seleccionableOtro = (e: BorradorOtroEntry) => !(e.tipo === 'cpe' && !puedeEditarCPE(e, esEncargadoCPE(perfil, esAdmin, division), esAdmin));
+  const alternarSeleccion = (id: string) => setSeleccionados(prev => {
+    const nuevo = new Set(prev);
+    if (nuevo.has(id)) nuevo.delete(id); else nuevo.add(id);
+    return nuevo;
+  });
+  const marcarVisibles = (ids: string[], marcar: boolean) => setSeleccionados(prev => {
+    const nuevo = new Set(prev);
+    ids.forEach(id => { if (marcar) nuevo.add(id); else nuevo.delete(id); });
+    return nuevo;
+  });
+  const eliminarSeleccionados = async () => {
+    const ids = [...seleccionados];
+    const diario = ids.filter(id => borradores.some(b => b.id === id));
+    const otros = ids.filter(id => !diario.includes(id));
+    setEliminandoSel(true);
+    try {
+      if (diario.length) await deleteBorradores(diario);
+      for (const id of otros) await deleteBorradorOtro(id);
+      setSeleccionados(new Set());
+      setConfirmarEliminarSel(false);
+    } catch (error) {
+      console.error('No se pudieron eliminar los borradores seleccionados:', error);
+      window.alert('No se pudo completar la eliminación. Revisa la conexión y vuelve a intentar.');
+    } finally {
+      setEliminandoSel(false);
+    }
+  };
+  const casillaSeleccion = (id: string, seleccionable: boolean) => {
+    if (!esAdmin || !seleccionable) return null;
+    return (
+      <input
+        type="checkbox"
+        checked={seleccionados.has(id)}
+        onChange={() => alternarSeleccion(id)}
+        aria-label="Seleccionar borrador para eliminar"
+        className="h-4 w-4 shrink-0 accent-[#0E4660] cursor-pointer"
+      />
+    );
+  };
+  const barraSeleccion = (ids: string[]) => {
+    if (!esAdmin || ids.length === 0) return null;
+    const todosMarcados = ids.every(id => seleccionados.has(id));
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DCE1E6] bg-white px-4 py-2.5 text-sm">
+        <label className="flex items-center gap-2 font-bold text-[#0E4660] cursor-pointer">
+          <input type="checkbox" checked={todosMarcados} onChange={() => marcarVisibles(ids, !todosMarcados)} className="h-4 w-4 accent-[#0E4660]" />
+          Seleccionar todos ({ids.length})
+        </label>
+        {seleccionados.size > 0 && (
+          <button type="button" onClick={() => setConfirmarEliminarSel(true)} className="bg-red-700 text-white rounded-md px-3 py-1.5 text-xs font-bold hover:bg-red-800 flex items-center gap-1.5">
+            <Trash2 size={13} /> Eliminar {seleccionados.size} seleccionado{seleccionados.size === 1 ? '' : 's'}
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const renderEntry = (entry: BorradorEntry) => {
     const estado = ESTADOS[estadoBorrador(entry)];
     const fotos = contarFotos(entry);
@@ -225,6 +270,7 @@ export default function Borradores({
     const copia = !soloEnPantalla && valido !== null && valido.id !== entry.id;
     return (
       <div key={entry.id} className={`panel p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${esHoy ? 'ring-2 ring-[#F5B300]' : ''}`}>
+        {casillaSeleccion(entry.id, seleccionableDiario(entry))}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-display font-bold text-base text-[#0E4660]">
@@ -339,6 +385,8 @@ export default function Borradores({
     ? FORMATOS_CPE.map(f => ({ clave: f, titulo: NOMBRE_FORMATO_CPE[f], vacio: `Aún no hay borradores de ${NOMBRE_FORMATO_CPE[f].replace(/^./, c => c.toLowerCase())}.`, lista: configOtro.lista.filter(e => formatoDe(e.datos) === f && buscarOtro(e)) }))
     : null;
 
+  const visiblesOtros = (gruposOtro ? gruposOtro.flatMap(g => g.lista) : (configOtro?.lista.filter(buscarOtro) ?? [])).filter(seleccionableOtro);
+
   // Los pendientes quedan a la vista; los finalizados se pliegan para no amontonar la lista.
   const listaConFinalizados = (items: BorradorOtroEntry[]) => {
     const activos = items.filter(e => estadoBorradorOtro(e) !== 'finalizado');
@@ -370,6 +418,7 @@ export default function Borradores({
     const bloqueado = entry.tipo === 'cpe' && !puedeEditarCPE(entry, esEncargadoCPE(perfil, esAdmin, division), esAdmin);
     return (
       <div key={entry.id} className="panel p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        {casillaSeleccion(entry.id, seleccionableOtro(entry))}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-display font-bold text-base text-[#0E4660] truncate">{entry.titulo || 'Sin título'}</span>
@@ -454,11 +503,6 @@ export default function Borradores({
           </button>
           <SelectorDivision className="ml-auto sm:ml-0 sm:mr-auto" />
           <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto">
-            {esAdmin && (
-              <button type="button" onClick={() => setConfirmarBorrarTodo(true)} className="bg-red-50 text-red-700 px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-red-100 flex items-center justify-center gap-1.5 whitespace-nowrap" title="Solo administración: elimina todos los borradores y sus fotos">
-                <Trash2 size={14} /> Borrar todo
-              </button>
-            )}
             <button type="button" onClick={onImportar} className="btn-outline text-[#0E4660] px-3 py-2 sm:py-1.5 rounded-md text-xs font-bold hover:bg-[#d5e7f8] flex items-center justify-center gap-1.5 whitespace-nowrap" title="Recuperar un informe borrado desde su Word">
               <FileUp size={14} /> <span className="sm:hidden">Importar Word</span><span className="hidden sm:inline">Importar desde Word</span>
             </button>
@@ -663,6 +707,7 @@ export default function Borradores({
               ))}
             </div>
 
+            {barraSeleccion(listaFiltrada.filter(seleccionableDiario).map(b => b.id))}
             {lista.length === 0 ? (
               <div className="panel p-8 text-center text-gray-500">
                 <FolderOpen size={32} className="mx-auto mb-2 text-gray-300" />
@@ -695,6 +740,7 @@ export default function Borradores({
               </details>
             </div>
 
+            {barraSeleccion(visiblesOtros.map(e => e.id))}
             {(configOtro?.lista.length ?? 0) === 0 ? (
               <div className="panel p-8 text-center text-gray-500">
                 <FolderOpen size={32} className="mx-auto mb-2 text-gray-300" />
@@ -761,33 +807,17 @@ export default function Borradores({
         </div>
       )}
 
-      {confirmarBorrarTodo && (
+      {confirmarEliminarSel && (
         <div className="fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
           <div className="modal-anim w-full max-w-md bg-white rounded-xl p-6 shadow-xl space-y-4">
-            <h2 className="text-lg font-bold text-red-700">Borrar todos los borradores</h2>
-            <p className="text-sm text-gray-600">
-              Se eliminan todos los borradores de todas las divisiones y sus fotos de la nube. Esta acción no se puede deshacer.
-            </p>
-            <label className="block text-sm text-gray-700">
-              Para confirmar, escribe <strong>BORRAR TODO</strong>
-              <input
-                value={textoBorrarTodo}
-                onChange={e => setTextoBorrarTodo(e.target.value)}
-                className="mt-1 w-full border border-[#DCE1E6] rounded-md px-3 py-2 text-sm"
-                autoFocus
-              />
-            </label>
+            <h2 className="text-lg font-bold text-red-700">Eliminar {seleccionados.size} borrador{seleccionados.size === 1 ? '' : 'es'}</h2>
+            <p className="text-sm text-gray-600">Se eliminan de la nube junto con sus fotos. Esta acción no se puede deshacer.</p>
             <div className="flex justify-end gap-2">
-              <button type="button" disabled={borrandoTodo} onClick={cerrarBorrarTodo} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50 disabled:opacity-40">
+              <button type="button" disabled={eliminandoSel} onClick={() => setConfirmarEliminarSel(false)} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50 disabled:opacity-40">
                 Cancelar
               </button>
-              <button
-                type="button"
-                disabled={textoBorrarTodo !== 'BORRAR TODO' || borrandoTodo}
-                onClick={() => void ejecutarBorrarTodo()}
-                className="bg-red-700 text-white rounded-md px-3 py-2 text-sm font-bold hover:bg-red-800 disabled:opacity-40"
-              >
-                {borrandoTodo ? 'Borrando…' : 'Borrar todo'}
+              <button type="button" disabled={eliminandoSel} onClick={() => void eliminarSeleccionados()} className="bg-red-700 text-white rounded-md px-3 py-2 text-sm font-bold hover:bg-red-800 disabled:opacity-40">
+                {eliminandoSel ? 'Eliminando…' : 'Eliminar'}
               </button>
             </div>
           </div>
