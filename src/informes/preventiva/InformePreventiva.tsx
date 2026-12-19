@@ -33,6 +33,7 @@ import { TRABAJADORES } from '../../datos/trabajadores';
 import { getPersonalGuardado } from '../diario/constantes';
 import { useDragReorder } from '../diario/useDragReorder';
 import { useSesion } from '../../auth/sesion';
+import { fijarDetalleTitulo } from '../../app/titulo';
 import {
   type DatosPreventiva, type FotoPrev, type HorasBitacora, type PersonaPrev, type SeccionPrev,
   CANTIDAD_DE, casillaNueva, ENLACES_EXTRA, nombreEnlace, rehacerCasillas, seccionExtra, sinPunto,
@@ -102,11 +103,10 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
 
   const [personal, setPersonal] = useState<PersonaPrev[]>(inicial.personal);
   const personalDrag = useDragReorder(personal, setPersonal);
-  // Título de la pestaña: muestra el sitio y el tipo de informe (se restaura al salir).
+  // Título de la pestaña: el sitio como detalle (la pantalla pone su nombre desde App).
   useEffect(() => {
-    const anterior = document.title;
-    document.title = `${sitio.trim() || 'Sin sitio'} · Mantención preventiva · Psinet`;
-    return () => { document.title = anterior; };
+    fijarDetalleTitulo(sitio.trim());
+    return () => fijarDetalleTitulo('');
   }, [sitio]);
   const [confirmarFoto, setConfirmarFoto] = useState<{ sid: string; fid: string; accion: 'ocultar' | 'borrar' } | null>(null);
   const [secciones, setSecciones] = useState<SeccionPrev[]>(inicial.secciones);

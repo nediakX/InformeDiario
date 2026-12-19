@@ -45,6 +45,7 @@ import {
   nemonicoPorDefecto, normalizarInterno, textosAutomaticos,
 } from './modelo';
 import { armarDatosCPE, completarEquipo, equiposConocidos, estadoInicialCPE, faltaParaWordCPE, fotosCargadasCPE, tituloBorradorCPE } from './borrador';
+import { fijarDetalleTitulo } from '../../app/titulo';
 import { fechaTexto } from './wordXml';
 import { PLANTILLA_PRE, generarWordCPE, nombreArchivoCPE } from './word';
 import DecoracionTemporada from '../../componentes/DecoracionTemporada';
@@ -100,6 +101,11 @@ export default function InformeCPE({ formato: formatoNuevo, onBack, borradorInic
   // Solo lectura: no es encargado (líder técnico, jefe de turno, supervisor o admin) o el informe es de otro turno.
   const soloLectura = !puedeEditarCPE({ fecha: borradorInicial?.fecha ?? fecha }, encargado, esAdmin);
   const [equipo, setEquipo] = useState<EquipoCPE>(inicial.equipo);
+  // Título de la pestaña: tipo de informe y número interno del equipo.
+  useEffect(() => {
+    fijarDetalleTitulo(tituloBorradorCPE({ formato, equipo }));
+    return () => fijarDetalleTitulo('');
+  }, [formato, equipo]);
   const [ubicacion, setUbicacion] = useState(inicial.ubicacion);
   const [creado, setCreado] = useState<Firmante>(inicial.creado);
   const [creadoAMano, setCreadoAMano] = useState(false);

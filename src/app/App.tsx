@@ -12,6 +12,7 @@ import { useSesion } from '../auth/sesion';
 import { MOTIVO_CPE, MOTIVO_FECHA, MOTIVO_SOLO_LECTURA, editaInformesAnteriores, esEncargadoCPE, puedeEditarCPE, puedeEditarDiario } from '../datos/permisosInforme';
 import { borrandose, cerrarDeshacer, registrarDeshacer, sinBorrandose } from '../lib/deshacer';
 import { leerRuta, rutaDe, esTipoBorradores, esPestanaAdmin, NOMBRE_PANTALLA, type Vista, type TipoBorradores } from './rutas';
+import { fijarPantallaTitulo } from './titulo';
 import { usePresencia } from '../lib/presencia';
 
 import { type BorradorEntry, contarFotos, fetchBorradores, subscribeBorradores, deleteBorrador, deleteBorradores, esSemillaSinEditar, estadoBorrador, informeDelTurno, unoPorTurno, upsertBorrador } from '../datos/borradoresDiario';
@@ -78,6 +79,7 @@ function AppContenido() {
   const view = ruta.vista;
   // Presencia: el Panel de administración ve quién está conectado y en qué pantalla.
   usePresencia(view ? NOMBRE_PANTALLA[view] : 'Panel principal');
+  useEffect(() => { fijarPantallaTitulo(view ? NOMBRE_PANTALLA[view] : 'Panel principal'); }, [view]);
 
   const vistaActualRef = useRef(view);
 
