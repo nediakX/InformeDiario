@@ -11,8 +11,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { saveAs } from 'file-saver';
 import {
   ArrowLeft, Camera, Check, ChevronDown, Clock, Copy, Image as ImageIcon, Loader2, MapPin, Minus, Pencil,
-  Plus, RefreshCw, Save, ScanLine, Trash2, Users, X, CheckCircle2, RotateCcw,
-} from 'lucide-react';
+  Plus, RefreshCw, Save, ScanLine, Trash2, Users, X, CheckCircle2, RotateCcw, GripVertical } from 'lucide-react';
 import logoPsinet from '../../assets/logo_psinet.png';
 import logoEdificio from '../../assets/LogoEdificio.png';
 import EscanerDocumento from '../../componentes/EscanerDocumento';
@@ -32,6 +31,7 @@ import { letraDeFecha } from '../../datos/turnos';
 import { configDivision } from '../../datos/divisiones';
 import { TRABAJADORES } from '../../datos/trabajadores';
 import { getPersonalGuardado } from '../diario/constantes';
+import { useDragReorder } from '../diario/useDragReorder';
 import { useSesion } from '../../auth/sesion';
 import {
   type DatosPreventiva, type FotoPrev, type HorasBitacora, type PersonaPrev, type SeccionPrev,
@@ -101,6 +101,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
   const [creadoAMano, setCreadoAMano] = useState(false);
 
   const [personal, setPersonal] = useState<PersonaPrev[]>(inicial.personal);
+  const personalDrag = useDragReorder(personal, setPersonal);
   const [secciones, setSecciones] = useState<SeccionPrev[]>(inicial.secciones);
   const [horas, setHoras] = useState<HorasBitacora>(inicial.horas);
 
@@ -498,9 +499,12 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         <Panel icono={<Users size={18} className="panel__summary-icon" />} titulo="2. Personal"
           resumen={`${personal.length} en turno · ${personal.filter(p => p.ejecutante).length} ejecutaron`}>
           <p className="text-xs text-gray-500 mb-2">Marca <strong>Ejecutó</strong> a quienes hicieron el mantenimiento.</p>
+          <p className="text-xs text-gray-400 mb-1.5 flex items-center gap-1"><GripVertical size={12} /> Arrastra <GripVertical size={12} className="inline -ml-1" /> para reordenar el personal.</p>
           <div className="space-y-1.5">
-            {personal.map(p => (
-              <div key={p.id} className="grid grid-cols-[1fr_auto_auto] sm:grid-cols-[1.3fr_1fr_auto_auto] gap-1.5 items-center">
+            {personal.map((p, i) => (
+              <div key={p.id} ref={personalDrag.setRowRef(i)} className={`grid grid-cols-[auto_1fr_auto_auto] sm:grid-cols-[auto_1.3fr_1fr_auto_auto] gap-1.5 items-center rounded-md ${personalDrag.dragIndex === i ? 'bg-[#E8F1FB]' : ''}`}>
+                <button type="button" {...personalDrag.bind(i)} aria-label="Arrastrar para reordenar esta persona" title="Arrastrar para reordenar"
+                  className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-[#0E4660] p-1 touch-none select-none"><GripVertical size={16} /></button>
                 <input type="text" value={p.nombre} list="pv-personas" placeholder="Nombre" aria-label="Nombre"
                   onChange={e => cambiarPersona(p.id, { nombre: e.target.value })}
                   onBlur={e => { if (!p.cargo.trim()) { const c = cargoDe(e.target.value); if (c) cambiarPersona(p.id, { cargo: c }); } }} className={campo} />
