@@ -3,6 +3,16 @@
 // Además avisa cuando se publica una versión nueva de la app, para que una pestaña que quedó
 // abierta no siga con la versión anterior.
 export function iniciarModoSinConexion() {
+  // Si una copia vieja de la página pide un archivo de una versión que ya no existe, se recarga una vez
+  // para traer la versión nueva (así no queda la pantalla en blanco).
+  if (import.meta.env.PROD && typeof window !== 'undefined') {
+    window.addEventListener('vite:preloadError', event => {
+      event.preventDefault();
+      if (sessionStorage.getItem('psinet-recarga-version')) return;
+      sessionStorage.setItem('psinet-recarga-version', '1');
+      window.location.reload();
+    });
+  }
   if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   // Si la página ya estaba controlada por un service worker, un cambio de controlador = versión nueva.
   const habiaVersion = !!navigator.serviceWorker.controller;
