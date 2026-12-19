@@ -3,11 +3,17 @@
 
 import { supabase, EVIDENCIAS_BUCKET } from './supabase';
 import { dataUrlToUint8Array } from './imagenes';
+import { comprimirDataUrl } from './fotos';
 import { esErrorDeRed } from './conexion';
 
 const esperar = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 const SUBIDA_INTENTOS = 3;
+
+// Tamaño de las fotos en la nube: el plan gratuito de Supabase tiene 1 GB de almacenamiento.
+// Solo afecta lo que se sube; las fotos en pantalla y el Word conservan su calidad local.
+const SUBIDA_LADO_MAXIMO = 1600;
+const SUBIDA_CALIDAD_JPEG = 0.85;
 
 // Fotos ya subidas en esta sesión (foto local → URL en la nube). Si el mismo informe se guarda otra
 // vez antes de enterarse de la URL (p. ej. la sincronización lo subió en segundo plano mientras
@@ -25,8 +31,9 @@ export async function uploadPhotoIfNeeded(photo: string | null, folder: string):
   if (!photo.startsWith("data:")) return photo;
   const previa = yaSubidas.get(photo);
   if (previa) return previa;
-  const isPng = photo.startsWith("data:image/png");
-  const bytes = dataUrlToUint8Array(photo);
+  const comprimida = await comprimirDataUrl(photo, SUBIDA_LADO_MAXIMO, SUBIDA_CALIDAD_JPEG);
+  const isPng = comprimida.startsWith("data:image/png");
+  const bytes = dataUrlToUint8Array(comprimida);
   const path = `${folder}/${crypto.randomUUID()}.${isPng ? "png" : "jpg"}`;
   let ultimoError: unknown = null;
   for (let intento = 1; intento <= SUBIDA_INTENTOS; intento++) {
