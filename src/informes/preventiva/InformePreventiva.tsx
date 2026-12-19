@@ -238,7 +238,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         .catch(error => { console.error('No se pudo guardar el borrador:', error); showToast('No se pudo sincronizar el borrador con la nube. Revisa tu conexión.', true); })
         .finally(() => setGuardando(false));
     };
-    const t = setTimeout(ejecutar, 900);
+    const t = setTimeout(ejecutar, 200);
     pendienteNubeRef.current = { t, ejecutar };
     return () => clearTimeout(t);
   }, [draftId, division, fecha, sitio, sector, coordenadas, creadoNombre, creadoCargo, personal, secciones, horas]);
@@ -255,7 +255,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
       if (!hayFotosPreventiva(d) && !enNubeRef.current) { void borrarRespaldoPreventiva(); return; }
       void guardarRespaldoPreventiva({ draftId, enNube: enNubeRef.current, cambiadoEn, datos: d });
     };
-    const t = setTimeout(ejecutar, 300);
+    const t = setTimeout(ejecutar, 0);
     pendienteRespaldoRef.current = { t, ejecutar };
     return () => clearTimeout(t);
   }, [draftId, division, fecha, sitio, sector, coordenadas, creadoNombre, creadoCargo, personal, secciones, horas]);
