@@ -64,7 +64,8 @@ export function estadoInicialPreventiva(guardados: unknown, division: Division):
     coordenadas: d0?.coordenadas ?? leerCoordenadas()[carros[0]] ?? '',
     creadoNombre: d0?.creadoNombre ?? sinPunto(creadorDefecto.nombre),
     creadoCargo: d0?.creadoCargo ?? sinPunto(creadorDefecto.cargo),
-    personal: personalDelTurnoCon(d0?.fecha ?? hoyLocalISO(), division, d0?.personal),
+    // Si el borrador ya tiene personal, se respeta tal cual (quitar a alguien no lo hace volver al recargar).
+  personal: d0?.personal?.length ? d0.personal : personalDelTurno(d0?.fecha ?? hoyLocalISO(), division),
     secciones: d0?.secciones ?? seccionesPorDefecto(cfg.vertiv),
     horas: d0?.horas ?? HORAS_DEFECTO,
   };
