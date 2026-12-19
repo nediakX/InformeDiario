@@ -102,6 +102,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
 
   const [personal, setPersonal] = useState<PersonaPrev[]>(inicial.personal);
   const personalDrag = useDragReorder(personal, setPersonal);
+  const [confirmarFoto, setConfirmarFoto] = useState<{ sid: string; fid: string; accion: 'ocultar' | 'borrar' } | null>(null);
   const [secciones, setSecciones] = useState<SeccionPrev[]>(inicial.secciones);
   const [horas, setHoras] = useState<HorasBitacora>(inicial.horas);
 
@@ -356,7 +357,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
                 className="absolute top-1 left-1 bg-black/55 text-white rounded-full w-5 h-5 flex items-center justify-center"><Copy size={11} /></button>
             )}
           <button type="button" aria-label="Quitar foto del informe" title="Quitar esta foto del informe (se puede restaurar)"
-            onClick={e => { e.stopPropagation(); ocultarFoto(s.id, f.id, true); }}
+            onClick={e => { e.stopPropagation(); setConfirmarFoto({ sid: s.id, fid: f.id, accion: 'ocultar' }); }}
             className="absolute top-1 right-1 bg-black/55 text-white rounded-full w-5 h-5 flex items-center justify-center"><X size={11} /></button>
           </div>
           <input type="file" accept="image/*" capture="environment" id={`pv-cam-${f.id}`} className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) void asignarFoto(s.id, f.id, file); e.target.value = ''; }} />
@@ -381,7 +382,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               placeholder="Voltaje (ej: 56,5)" aria-label="Medición en VDC" className="w-full text-xs font-bold p-1.5 border border-[#f1c69d] bg-[#fff8f1] rounded" />
           )}
           <div className="flex gap-2 text-[11px]">
-            {f.photo && <button type="button" onClick={e => { e.stopPropagation(); cambiarFoto(s.id, f.id, { photo: null }); }} className="text-gray-500 underline">Quitar foto</button>}
+            {f.photo && <button type="button" onClick={e => { e.stopPropagation(); setConfirmarFoto({ sid: s.id, fid: f.id, accion: 'borrar' }); }} className="text-gray-500 underline">Quitar foto</button>}
             {aMano && <button type="button" onClick={e => { e.stopPropagation(); quitarCasilla(s.id, f.id); }} className="text-red-700 underline">Quitar casilla</button>}
           </div>
         </div>
@@ -599,6 +600,26 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               );
             })}
           </div>
+          {confirmarFoto && (
+            <div className="fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center">
+              <div className="modal-anim w-full max-w-md bg-white rounded-xl p-6 shadow-xl space-y-4">
+                <h2 className="text-lg font-bold text-red-700">{confirmarFoto.accion === 'ocultar' ? 'Quitar foto del informe' : 'Borrar la imagen'}</h2>
+                <p className="text-sm text-gray-600">
+                  {confirmarFoto.accion === 'ocultar'
+                    ? 'La foto sale del informe, pero queda en la sección como "Quitadas" para restaurarla.'
+                    : 'Se borra la imagen de esta casilla. Esta acción no se puede deshacer.'}
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setConfirmarFoto(null)} className="border border-[#DCE1E6] text-[#333] rounded-md px-3 py-2 text-sm font-bold hover:bg-gray-50">Cancelar</button>
+                  <button type="button" onClick={() => {
+                    const { sid, fid, accion } = confirmarFoto;
+                    if (accion === 'ocultar') ocultarFoto(sid, fid, true); else cambiarFoto(sid, fid, { photo: null });
+                    setConfirmarFoto(null);
+                  }} className="bg-red-700 text-white rounded-md px-3 py-2 text-sm font-bold hover:bg-red-800">{confirmarFoto.accion === 'ocultar' ? 'Quitar' : 'Borrar'}</button>
+                </div>
+              </div>
+            </div>
+          )}
           <button type="button" onClick={() => setSecciones(prev => [...prev, { ...seccionExtra(), fotos: [casillaNueva(), casillaNueva()] }])} className={`${btnSec} mt-3`}>
             <Plus size={13} /> Agregar sección
           </button>
