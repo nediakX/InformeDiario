@@ -342,8 +342,13 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     const aMano = f.k.startsWith('mano-');
     const esDoc = f.formato === 'doc' || pareceDocumento(f.descripcion, f.titulo, s.titulo);
     return (
-      <div key={f.id} className={`rounded-lg border p-2 bg-white flex gap-2 ${elegida ? 'border-[#0E4660] ring-2 ring-[#0E4660]/20' : 'border-[#DCE1E6]'}`}
+      <div key={f.id} className={`relative rounded-lg border p-2 bg-white flex gap-2 ${elegida ? 'border-[#0E4660] ring-2 ring-[#0E4660]/20' : 'border-[#DCE1E6]'}`}
         onClick={() => setSeleccion({ seccion: s.id, foto: f.id })}>
+        <button type="button" aria-label="Quitar foto del informe" title="Quitar esta foto del informe (se puede restaurar)"
+          onClick={e => { e.stopPropagation(); setConfirmarFoto({ sid: s.id, fid: f.id, accion: 'ocultar' }); }}
+          className="absolute top-1 right-1 z-10 w-9 h-9 rounded-full bg-white border border-[#DCE1E6] text-red-700 shadow-sm flex items-center justify-center hover:bg-red-50 active:bg-red-100">
+          <X size={18} />
+        </button>
         <div className="w-[92px] flex-none">
           <div className="relative">
             <img src={f.photo || PLACEHOLDER} alt="" onClick={e => { if (f.photo) { e.stopPropagation(); setFotoAmpliada(fotoConBloque(s.fotos.filter(x => !x.oculta).map(x => x.photo), s.fotos.filter(x => !x.oculta).indexOf(f), s.titulo, s.fotos.filter(x => !x.oculta).map(leyendaCasilla))); } }}
@@ -357,9 +362,6 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               <button type="button" aria-label="Copiar imagen" onClick={async e => { e.stopPropagation(); const ok = await copiarImagenAlPortapapel(f.photo!); showToast(ok ? 'Imagen copiada.' : 'No se pudo copiar la imagen.', !ok); }}
                 className="absolute top-1 left-1 bg-black/55 text-white rounded-full w-5 h-5 flex items-center justify-center"><Copy size={11} /></button>
             )}
-          <button type="button" aria-label="Quitar foto del informe" title="Quitar esta foto del informe (se puede restaurar)"
-            onClick={e => { e.stopPropagation(); setConfirmarFoto({ sid: s.id, fid: f.id, accion: 'ocultar' }); }}
-            className="absolute top-1 right-1 bg-black/55 text-white rounded-full w-5 h-5 flex items-center justify-center"><X size={11} /></button>
           </div>
           <input type="file" accept="image/*" capture="environment" id={`pv-cam-${f.id}`} className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) void asignarFoto(s.id, f.id, file); e.target.value = ''; }} />
           <input type="file" accept="image/*" id={`pv-gal-${f.id}`} className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) void asignarFoto(s.id, f.id, file); e.target.value = ''; }} />
@@ -370,7 +372,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               className={`flex-1 flex items-center justify-center rounded py-1 ${esDoc ? 'bg-[#ED7D31] text-white' : 'bg-[#e3edf3] text-[#0E4660]'}`}><ScanLine size={13} /></button>
           </div>
         </div>
-        <div className="flex-1 min-w-0 space-y-1">
+        <div className="flex-1 min-w-0 space-y-1 pr-8">
           {aMano ? (
             <textarea value={f.descripcion} rows={2} onChange={e => cambiarFoto(s.id, f.id, { descripcion: e.target.value })} placeholder="Descripción"
               aria-label="Descripción de la foto" className="w-full text-xs p-1.5 border border-[#DCE1E6] rounded resize-y" />
