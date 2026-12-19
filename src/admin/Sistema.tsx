@@ -8,6 +8,7 @@ import { Indicador, TarjetaGrafico } from './graficos';
 import { CLAVE_PLAN, LIMITES, type Plan, type Uso, formatoBytes, leerPlan, leerUso, porcentaje } from './espacio';
 
 interface Huerfana { nombre: string; bytes: number; creado_at: string }
+interface SinBorrador { nombre: string; bytes: number; creado_at: string }
 
 const REVISAR_CADA_MS = 5 * 60 * 1000;
 
@@ -41,6 +42,10 @@ export default function Sistema() {
   const [buscando, setBuscando] = useState(false);
   const [borrando, setBorrando] = useState<{ hechas: number; total: number } | null>(null);
   const [resultado, setResultado] = useState('');
+  const [sinBorrador, setSinBorrador] = useState<SinBorrador[] | null>(null);
+  const [buscandoSin, setBuscandoSin] = useState(false);
+  const [borrandoSin, setBorrandoSin] = useState<{ hechas: number; total: number } | null>(null);
+  const [resultadoSin, setResultadoSin] = useState('');
 
   const cargarUso = useCallback(async () => {
     try {
@@ -105,6 +110,43 @@ export default function Sistema() {
     void cargarUso();
   };
 
+  const buscarSinBorrador = async () => {
+    setBuscandoSin(true);
+    setResultadoSin('');
+    const { data, error: err } = await supabase.rpc('fotos_sin_borrador');
+    setBuscandoSin(false);
+    if (err) { console.error(err); setError('No se pudieron revisar las fotos sin borrador. ¿Ejecutaste supabase/fotos_sin_borrador.sql en Supabase?'); return; }
+    setSinBorrador(data as SinBorrador[]);
+  };
+
+  const totalSinBorrador = sinBorrador?.reduce((n, h) => n + h.bytes, 0) ?? 0;
+
+  const eliminarSinBorrador = async () => {
+    if (!sinBorrador?.length) return;
+    const confirmado = window.confirm(
+      `Se eliminarán ${sinBorrador.length} fotos (${formatoBytes(totalSinBorrador)}) de borradores que ya no existen.\n\n` +
+      'Esta acción no se puede deshacer. ¿Continuar?',
+    );
+    if (!confirmado) return;
+    const nombres = sinBorrador.map(h => h.nombre);
+    let hechas = 0;
+    let fallidas = 0;
+    setBorrandoSin({ hechas, total: nombres.length });
+    for (let i = 0; i < nombres.length; i += 100) {
+      const lote = nombres.slice(i, i + 100);
+      const { error: err } = await supabase.storage.from(EVIDENCIAS_BUCKET).remove(lote);
+      if (err) { console.error(err); fallidas += lote.length; } else { hechas += lote.length; }
+      setBorrandoSin({ hechas: hechas + fallidas, total: nombres.length });
+    }
+    setBorrandoSin(null);
+    setSinBorrador(null);
+    setResultadoSin(fallidas
+      ? `Se eliminaron ${hechas} fotos; ${fallidas} no se pudieron eliminar (inténtalo de nuevo).`
+      : `Listo: se eliminaron ${hechas} fotos y se liberaron cerca de ${formatoBytes(Math.round(totalSinBorrador * (hechas / nombres.length)))}.`);
+    if (hechas) void registrarActividad('fotos_limpiadas', `${hechas} fotos sin borrador`);
+    void cargarUso();
+  };
+
   const limites = LIMITES[plan];
 
   return (
@@ -164,6 +206,33 @@ export default function Sistema() {
             </p>
             <button type="button" className="btn-mini btn-mini--danger" onClick={() => void eliminarHuerfanas()} disabled={Boolean(borrando)}>
               {borrando ? <><Loader2 size={13} className="animate-spin" /> Eliminando {borrando.hechas}/{borrando.total}…</> : <><Trash2 size={13} /> Eliminar {huerfanas.length} fotos</>}
+            </button>
+          </div>
+        )}
+      </TarjetaGrafico>
+
+      <TarjetaGrafico
+        titulo="Fotos sin borrador"
+        subtitulo="Fotos de borradores que ya no existen, incluidas las de los últimos días. Se omiten las subidas de las últimas 24 horas."
+        acciones={
+          <button type="button" className="btn-mini" onClick={() => void buscarSinBorrador()} disabled={buscandoSin || Boolean(borrandoSin)}>
+            {buscandoSin ? <Loader2 size={13} className="animate-spin" /> : <Search size={13} />} Buscar
+          </button>
+        }
+      >
+        {resultadoSin && <p className="text-sm text-[#006300] mb-2">{resultadoSin}</p>}
+        {sinBorrador === null ? (
+          <p className="viz-empty">Presiona "Buscar" para revisar las carpetas sin borrador.</p>
+        ) : sinBorrador.length === 0 ? (
+          <p className="viz-empty">No hay fotos sin borrador.</p>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">
+              <strong>{sinBorrador.length}</strong> fotos · <strong>{formatoBytes(totalSinBorrador)}</strong>
+              <span className="text-gray-500"> (desde el {new Date(sinBorrador[0].creado_at).toLocaleDateString('es-CL')})</span>
+            </p>
+            <button type="button" className="btn-mini btn-mini--danger" onClick={() => void eliminarSinBorrador()} disabled={Boolean(borrandoSin)}>
+              {borrandoSin ? <><Loader2 size={13} className="animate-spin" /> Eliminando {borrandoSin.hechas}/{borrandoSin.total}…</> : <><Trash2 size={13} /> Eliminar {sinBorrador.length} fotos</>}
             </button>
           </div>
         )}
