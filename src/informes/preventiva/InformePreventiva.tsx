@@ -235,7 +235,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
           enNubeRef.current = true;
           setGuardadoEn(g.savedAt);
           // La nube ya tiene todo lo guardado hasta este momento: el respaldo se borra solo si no tiene cambios posteriores.
-          void leerRespaldoPreventiva().then(r => { if (!r || r.cambiadoEn <= momento) void borrarRespaldoPreventiva(); });
+          void leerRespaldoPreventiva(draftId).then(r => { if (!r || r.cambiadoEn <= momento) void borrarRespaldoPreventiva(draftId); });
         })
         .catch(error => { console.error('No se pudo guardar el borrador:', error); showToast('No se pudo sincronizar el borrador con la nube. Revisa tu conexión.', true); })
         .finally(() => setGuardando(false));
@@ -254,7 +254,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     const ejecutar = () => {
       pendienteRespaldoRef.current = null;
       // Sin fotos y fuera de la nube no hay nada que proteger: se borra el respaldo anterior.
-      if (!hayFotosPreventiva(d) && !enNubeRef.current) { void borrarRespaldoPreventiva(); return; }
+      if (!hayFotosPreventiva(d) && !enNubeRef.current) { void borrarRespaldoPreventiva(draftId); return; }
       void guardarRespaldoPreventiva({ draftId, enNube: enNubeRef.current, cambiadoEn, datos: d });
     };
     const t = setTimeout(ejecutar, 0);
@@ -268,10 +268,11 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
     if (respaldoLeidoRef.current) return;
     respaldoLeidoRef.current = true;
     let vivo = true;
-    leerRespaldoPreventiva().then(r => {
+    // Solo se recupera el respaldo del mismo informe: un informe nuevo no carga los cambios de otro.
+    if (!borradorInicial) return;
+    leerRespaldoPreventiva(borradorInicial.id).then(r => {
       if (!vivo || !r) return;
-      if (borradorInicial && r.draftId !== borradorInicial.id) return;
-      if (!hayFotosPreventiva(r.datos) && !r.enNube) { void borrarRespaldoPreventiva(); return; }
+      if (!hayFotosPreventiva(r.datos) && !r.enNube) { void borrarRespaldoPreventiva(r.draftId); return; }
       const i = estadoInicialPreventiva(r.datos as unknown as Record<string, unknown>, division);
       setFecha(i.fecha); setSitio(i.sitio); setSector(i.sector); setCoordenadas(i.coordenadas);
       setSitioAMano(!!r.datos.sitio && !carros.includes(r.datos.sitio));
@@ -297,7 +298,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
   };
 
   const borrarBorrador = () => {
-    void borrarRespaldoPreventiva();
+    void borrarRespaldoPreventiva(draftId);
     const idPrevio = draftId;
     const habia = enNubeRef.current;
     const guardadoPrevio = guardadoEn;
