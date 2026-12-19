@@ -5,7 +5,7 @@ import { uid } from '../../lib/fotos';
 import { hoyLocalISO } from '../../datos/fechas';
 import { letraDeFecha } from '../../datos/turnos';
 import { configDivision, type Division } from '../../datos/divisiones';
-import { getPersonalGuardado } from '../diario/constantes';
+import { completarPersonalTurno, getDefaultPersonal, getPersonalGuardado } from '../diario/constantes';
 import {
   type DatosPreventiva, type HorasBitacora, type PersonaPrev,
   ADMINISTRATIVAS_DEFECTO, CIERRE_DESCRIPCION, coordenadasConocidas, HORAS_DEFECTO,
@@ -27,8 +27,14 @@ export const recordarCoordenadas = (sitio: string, coord: string) => {
 };
 
 /** Personal en turno de una fecha (nadie marcado aún como ejecutante). */
-export const personalDelTurno = (iso: string, division: Division): PersonaPrev[] =>
-  getPersonalGuardado(letraDeFecha(iso), division).map(p => ({ id: uid(), nombre: sinPunto(p.nombre), cargo: sinPunto(p.cargo), ejecutante: false }));
+export const personalDelTurno = (iso: string, division: Division): PersonaPrev[] => {
+  const letra = letraDeFecha(iso);
+  // El Salvador: si la lista guardada en este equipo quedó incompleta, se completa con la dotación base del turno.
+  const turno = division === 'el_salvador'
+    ? completarPersonalTurno(getPersonalGuardado(letra, division), getDefaultPersonal(letra, division))
+    : getPersonalGuardado(letra, division);
+  return turno.map(p => ({ id: uid(), nombre: sinPunto(p.nombre), cargo: sinPunto(p.cargo), ejecutante: false }));
+};
 
 /** Personal en turno de la fecha, completo, con lo que ya estaba marcado en un borrador: quién ejecutó se
  *  conserva y las personas agregadas a mano (por ejemplo, de otro turno) siguen en la lista. */
