@@ -8,6 +8,7 @@ import { iniciarModoSinConexion } from './lib/pwa'
 import { aplicarAccesibilidad, leerAccesibilidad } from './lib/accesibilidad'
 import { iniciarTema } from './lib/tema'
 import PreferenciasFlotantes from './componentes/PreferenciasFlotantes'
+import AvisoEspacio from './admin/AvisoEspacio'
 
 iniciarModoSinConexion()
 aplicarAccesibilidad(leerAccesibilidad())
@@ -19,6 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AuthGate>
         <App />
         <PreferenciasFlotantes />
+        <AvisoEspacio />
       </AuthGate>
     </BrowserRouter>
   </React.StrictMode>,

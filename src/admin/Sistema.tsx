@@ -5,28 +5,18 @@ import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Search, Trash2 } from 
 import { supabase, EVIDENCIAS_BUCKET } from '../lib/supabase';
 import { registrarActividad } from '../lib/actividad';
 import { Indicador, TarjetaGrafico } from './graficos';
+import { CLAVE_PLAN, LIMITES, type Plan, type Uso, formatoBytes, leerPlan, leerUso, porcentaje } from './espacio';
 
-type Plan = 'gratis' | 'pro';
-const LIMITES: Record<Plan, { etiqueta: string; db: number; fotos: number }> = {
-  gratis: { etiqueta: 'Gratis', db: 500 * 1024 ** 2, fotos: 1024 ** 3 },
-  pro: { etiqueta: 'Pro', db: 8 * 1024 ** 3, fotos: 100 * 1024 ** 3 },
-};
-const CLAVE_PLAN = 'psinet_admin_plan_supabase';
-
-interface Uso { db_bytes: number; fotos_bytes: number; fotos_cantidad: number }
 interface Huerfana { nombre: string; bytes: number; creado_at: string }
 
-const formatoBytes = (n: number) => {
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1).replace('.', ',')} MB`;
-  return `${(n / 1024 ** 3).toFixed(2).replace('.', ',')} GB`;
-};
+const REVISAR_CADA_MS = 5 * 60 * 1000;
 
 function Medidor({ titulo, usado, limite }: { titulo: string; usado: number; limite: number }) {
-  const pct = Math.min(100, Math.round((usado / limite) * 100));
+  const pct = porcentaje(usado, limite);
   const nivel = pct >= 90 ? 'critico' : pct >= 70 ? 'atencion' : 'bueno';
   const Icono = nivel === 'bueno' ? CheckCircle2 : AlertTriangle;
   const texto = { bueno: 'Dentro del límite', atencion: 'Acercándose al límite', critico: 'En el límite o excedido' }[nivel];
+  const restante = Math.max(0, limite - usado);
   return (
     <div className="hero">
       <div className="hero__label">{titulo}</div>
@@ -36,17 +26,16 @@ function Medidor({ titulo, usado, limite }: { titulo: string; usado: number; lim
       </div>
       <div className="hero__detail">
         <span className={`estado-chip estado-chip--${nivel}`}><Icono size={13} aria-hidden="true" /> {texto}</span>
-        {pct}% de {formatoBytes(limite)}
+        {pct}% de {formatoBytes(limite)} · <strong>quedan {formatoBytes(restante)}</strong>
       </div>
     </div>
   );
 }
 
 export default function Sistema() {
-  const [plan, setPlan] = useState<Plan>(() => {
-    try { return localStorage.getItem(CLAVE_PLAN) === 'pro' ? 'pro' : 'gratis'; } catch { return 'gratis'; }
-  });
+  const [plan, setPlan] = useState<Plan>(leerPlan);
   const [uso, setUso] = useState<Uso | null>(null);
+  const [actualizadoA, setActualizadoA] = useState<Date | null>(null);
   const [error, setError] = useState('');
   const [huerfanas, setHuerfanas] = useState<Huerfana[] | null>(null);
   const [buscando, setBuscando] = useState(false);
@@ -54,15 +43,24 @@ export default function Sistema() {
   const [resultado, setResultado] = useState('');
 
   const cargarUso = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc('uso_almacenamiento');
-    if (err) { console.error(err); setError('No se pudo leer el uso de almacenamiento. ¿Ejecutaste la última versión de schema.sql?'); return; }
-    setError('');
-    setUso(data as Uso);
+    try {
+      const datos = await leerUso();
+      setError('');
+      setUso(datos);
+      setActualizadoA(new Date());
+    } catch (err) {
+      console.error(err);
+      setError('No se pudo leer el uso de almacenamiento. Si el proyecto de Supabase está restringido, la base no responde hasta que se levante la restricción.');
+    }
   }, []);
 
-  // Carga inicial (consulta a la base de datos, un sistema externo).
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void cargarUso(); }, [cargarUso]);
+  // Carga inicial y revisión periódica (consulta a la base de datos, un sistema externo).
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void cargarUso();
+    const id = window.setInterval(() => void cargarUso(), REVISAR_CADA_MS);
+    return () => window.clearInterval(id);
+  }, [cargarUso]);
 
   const elegirPlan = (p: Plan) => {
     setPlan(p);
@@ -120,7 +118,10 @@ export default function Sistema() {
             ))}
           </div>
         </div>
-        <button type="button" className="btn-mini" onClick={() => void cargarUso()}><RefreshCw size={13} /> Actualizar</button>
+        <div className="flex items-center gap-3 text-xs text-gray-500">
+          {actualizadoA && <span>Actualizado a las {actualizadoA.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}</span>}
+          <button type="button" className="btn-mini" onClick={() => void cargarUso()}><RefreshCw size={13} /> Actualizar</button>
+        </div>
       </div>
 
       {error && <div className="rounded-md border border-[#f1c0c0] bg-[#fbe9e9] text-[#a32626] text-sm px-4 py-3">{error}</div>}
