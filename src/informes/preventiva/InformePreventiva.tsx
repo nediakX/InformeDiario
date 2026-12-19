@@ -496,7 +496,7 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
         <Panel icono={<Camera size={18} className="panel__summary-icon" />} titulo="3. Fotos" resumen={`${fotosListas}/${totalFotos}`}>
           <p className="text-xs text-gray-500 mb-3">Toca una casilla y toma la foto, elígela de la galería o pégala con Ctrl+V (pasa sola a la siguiente vacía). Las casillas sin foto no salen en el Word; quita las secciones que no apliquen al sitio.</p>
           <div className="space-y-3">
-            {secciones.map(s => {
+            {secciones.filter(s => !s.quitada).map(s => {
               const cant = CANTIDAD_DE[s.clave];
               const listas = s.fotos.filter(f => f.photo).length;
               return (
@@ -508,6 +508,15 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
                     <label className="flex items-center gap-1 text-[11px] font-bold text-gray-600" onClick={e => e.stopPropagation()}>
                       <input type="checkbox" checked={s.activa} onChange={e => cambiarSeccion(s.id, x => ({ ...x, activa: e.target.checked }))} /> Incluir
                     </label>
+                    <button
+                      type="button"
+                      title="Quitar este bloque del informe (se puede restaurar)"
+                      aria-label="Quitar bloque"
+                      onClick={e => { e.preventDefault(); e.stopPropagation(); cambiarSeccion(s.id, x => ({ ...x, quitada: true, activa: false })); }}
+                      className="p-1 rounded text-red-600 hover:bg-red-50 flex-none"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </summary>
                   {s.activa && (
                     <div className="px-2.5 pb-2.5 space-y-2">
@@ -558,6 +567,21 @@ export default function InformePreventiva({ onBack, borradorInicial = null }: Pr
               );
             })}
           </div>
+          {secciones.some(s => s.quitada) && (
+            <div className="mt-3 rounded-lg border border-dashed border-[#DCE1E6] bg-white p-2.5">
+              <p className="text-xs font-bold text-gray-500 mb-2">Bloques quitados</p>
+              <div className="space-y-1.5">
+                {secciones.filter(s => s.quitada).map(s => (
+                  <div key={s.id} className="flex items-center gap-2 text-sm">
+                    <span className="flex-1 min-w-0 truncate text-gray-600">{s.titulo}</span>
+                    <span className="text-[11px] text-gray-400">{s.fotos.filter(f => f.photo).length} fotos</span>
+                    <button type="button" onClick={() => cambiarSeccion(s.id, x => ({ ...x, quitada: false, activa: true }))}
+                      className="btn-mini flex items-center gap-1"><RotateCcw size={12} /> Restaurar</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <button type="button" onClick={() => setSecciones(prev => [...prev, { ...seccionExtra(), fotos: [casillaNueva(), casillaNueva()] }])} className={`${btnSec} mt-3`}>
             <Plus size={13} /> Agregar sección
           </button>

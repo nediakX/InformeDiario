@@ -38,6 +38,8 @@ export interface SeccionPrev {
   /** La vista general del sitio no lleva título en el informe de referencia. */
   mostrarTitulo: boolean;
   activa: boolean;
+  /** Bloque quitado del informe: sale de la lista pero sus fotos se conservan para restaurarlo. */
+  quitada?: boolean;
   /** Cantidad (bancos de baterías, dados de concreto…) para las secciones que se repiten. */
   cantidad?: number;
   /** Enlaces de MMOO revisados (sección de consolas). */
