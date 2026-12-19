@@ -152,8 +152,43 @@ export default function Acceso() {
       </div>
 
       {/* Aviso de caída: quitar este bloque cuando el servicio vuelva a estar disponible. */}
-      <div role="status" style={{ background: '#fff4e5', color: '#7a4b00', border: '1px solid #f5c26b', borderRadius: 8, padding: '10px 12px', fontSize: 14, marginBottom: 16 }}>
-        Página caída hasta nuevo aviso.
+      <div
+        role="status"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          background: 'linear-gradient(135deg, #fff8ec 0%, #fff1d6 100%)',
+          border: '1px solid #f5c26b',
+          borderLeft: '4px solid #e08a00',
+          borderRadius: 10,
+          padding: '12px 14px',
+          marginBottom: 18,
+          boxShadow: '0 2px 8px rgba(224, 138, 0, 0.12)',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            width: 34,
+            height: 34,
+            borderRadius: '50%',
+            background: '#e08a00',
+            color: '#fff',
+            fontWeight: 700,
+            fontSize: 18,
+          }}
+        >
+          !
+        </span>
+        <div>
+          <div style={{ color: '#7a4b00', fontWeight: 700, fontSize: 14, letterSpacing: 0.2 }}>Página caída</div>
+          <div style={{ color: '#9a6400', fontSize: 13, marginTop: 2 }}>Hasta nuevo aviso. Gracias por tu paciencia.</div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
