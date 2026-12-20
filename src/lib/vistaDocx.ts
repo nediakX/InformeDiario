@@ -1,6 +1,7 @@
 // Ver un Word (.docx) dentro de la app, como un visor de PDF: cada hoja se dibuja con docx-preview.
 // También sirve para sacar una imagen de cada hoja (ej: las 2 hojas del checklist para el Informe Diario).
 // Las librerías se descargan solo cuando se usan.
+import '../componentes/vistaPreviaDocx.css'; // letra (Calibri Vista) y ajustes de .vista-docx también para las imágenes
 
 /**
  * Dibuja el documento dentro de `contenedor` (una "hoja" blanca por página).
@@ -250,17 +251,22 @@ function ajustarComoWord(contenedor: HTMLElement, hojas: HTMLElement[]) {
  */
 export async function hojasDocxComoImagenes(blob: Blob, escala = 2): Promise<string[]> {
   const { toJpeg } = await import('html-to-image');
+  // Igual que la vista previa: la letra de las plantillas (Carlito, con las medidas de Calibri) y el corte de líneas de Word.
+  // Sin la letra cargada, la imagen sale con otra letra más ancha y el texto se sale de los cuadros.
+  await Promise.all([document.fonts.load('10pt "Calibri Vista"'), document.fonts.load('700 10pt "Calibri Vista"')]).catch(() => undefined);
   const contenedor = document.createElement('div');
   contenedor.setAttribute('aria-hidden', 'true');
+  contenedor.className = 'vista-docx';
   Object.assign(contenedor.style, { position: 'fixed', left: '-10000px', top: '0', width: '1200px', background: '#fff', zIndex: '-1' });
   document.body.appendChild(contenedor);
   try {
-    const hojas = await dibujarDocx(blob, contenedor);
+    const hojas = await dibujarDocx(blob, contenedor, { comoWord: true });
     // Espera a que las imágenes del documento (logos, dibujos de la camioneta, firmas) terminen de cargar.
     await Promise.all(Array.from(contenedor.querySelectorAll('img')).map(img => (img.complete ? Promise.resolve() : new Promise(r => { img.onload = img.onerror = () => r(null); }))));
     const imagenes: string[] = [];
     for (const hoja of hojas) {
-      imagenes.push(await toJpeg(hoja, { quality: 0.9, pixelRatio: escala, skipFonts: true, backgroundColor: '#ffffff', style: { margin: '0', boxShadow: 'none' } }));
+      // skipFonts: false → las letras se incrustan en la imagen; si no, la foto usa una letra de respaldo.
+      imagenes.push(await toJpeg(hoja, { quality: 0.9, pixelRatio: escala, skipFonts: false, backgroundColor: '#ffffff', style: { margin: '0', boxShadow: 'none' } }));
     }
     return imagenes;
   } finally {
