@@ -133,6 +133,19 @@ export async function generarChecklistWord(datos: DatosChecklist, firmas: FirmaP
     return t;
   };
 
+  /**
+   * Quita el texto de un párrafo, pero no los dibujos: las camionetas de "Revisión exterior" van ancladas
+   * a un párrafo y se perdían al escribir la celda.
+   */
+  const quitarTexto = (p: Element) => {
+    for (const hijo of Array.from(p.children)) {
+      if (hijo.localName === 'pPr') continue;
+      const tieneDibujo = hijo.getElementsByTagNameNS(W, 'drawing').length > 0 || hijo.getElementsByTagNameNS(W, 'pict').length > 0;
+      if (hijo.localName === 'r' && tieneDibujo) continue;
+      p.removeChild(hijo);
+    }
+  };
+
   /** Reemplaza el contenido del primer párrafo de la celda, con el mismo formato de letra. */
   const escribir = (tc: Element, valor: string, opciones: { centrado?: boolean; tamano?: number; angosta?: boolean } = {}) => {
     if (!valor) return;
@@ -140,7 +153,7 @@ export async function generarChecklistWord(datos: DatosChecklist, firmas: FirmaP
     const p = primerParrafo(tc);
     const rPr = formatoBase(p);
     if (opciones.tamano) tamano(rPr, opciones.tamano);
-    for (const hijo of Array.from(p.children)) if (hijo.localName !== 'pPr') p.removeChild(hijo);
+    quitarTexto(p);
     if (opciones.centrado) centrar(p);
     p.appendChild(run(rPr, texto(valor)));
   };
@@ -285,7 +298,7 @@ export async function generarChecklistWord(datos: DatosChecklist, firmas: FirmaP
     const linea = parrafos.slice(titulo + 1).find(p => /_{5,}/.test(p.textContent ?? ''));
     if (linea) {
       const rPr = formatoBase(linea);
-      for (const hijo of Array.from(linea.children)) if (hijo.localName !== 'pPr') linea.removeChild(hijo);
+      quitarTexto(linea);
       datos.observaciones.trim().split('\n').forEach((renglon, i) => {
         if (i > 0) linea.appendChild(run(rPr.cloneNode(true) as Element, nuevo('br')));
         linea.appendChild(run(rPr.cloneNode(true) as Element, texto(renglon)));
