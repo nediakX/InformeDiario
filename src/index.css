@@ -150,3 +150,10 @@ details.panel[open] > :not(summary) { animation: aparecer-suave 0.22s ease-out b
 .solo-lectura .photo-slot input[type="file"], .solo-lectura .photo-slot button[aria-label^="Eliminar"] { display: none; }
 .solo-lectura button:disabled { display: none; }
 .solo-lectura :is(input, select, textarea):disabled { background: var(--panel-2, #f4f6f8); opacity: 1; cursor: default; }
+
+/* Cambio de tema claro/oscuro: fundido suave de la página entera (ver guardarTema en lib/tema.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: ease-in-out;
+}

@@ -19,14 +19,27 @@ export function leerTema(): Tema {
   }
 }
 
-export function aplicarTema(t: Tema) {
-  const oscuro = t === 'oscuro' || (t === 'automatico' && esDeNoche());
+type DocConTransicion = Document & { startViewTransition?: (cambio: () => void) => unknown };
+
+function cambiarAtributo(oscuro: boolean) {
   document.documentElement.toggleAttribute('data-tema-oscuro', oscuro);
+}
+
+/** `animar`: el cambio se hace con un fundido suave (no al abrir la app ni en el cambio automático de noche). */
+export function aplicarTema(t: Tema, animar = false) {
+  const oscuro = t === 'oscuro' || (t === 'automatico' && esDeNoche());
+  const doc = document as DocConTransicion;
+  const reducirMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (animar && doc.startViewTransition && !reducirMovimiento) {
+    doc.startViewTransition(() => cambiarAtributo(oscuro));
+    return;
+  }
+  cambiarAtributo(oscuro);
 }
 
 export function guardarTema(t: Tema) {
   try { localStorage.setItem(CLAVE, t); } catch { /* sin almacenamiento: vale solo esta sesión */ }
-  aplicarTema(t);
+  aplicarTema(t, true);
 }
 
 /** Aplica el tema al abrir y lo revisa cada 5 minutos, para que el modo automático cambie de noche a día. */
