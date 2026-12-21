@@ -39,24 +39,41 @@ export function mezclarLista<T>(local: T[], base: T[], remoto: T[]): T[] {
     return m;
   };
   const enBase = contar(base);
+  const enLocal = contar(local);
   const enRemoto = contar(remoto);
+  // Cuántas veces debe quedar cada elemento. Si los dos equipos agregaron (o quitaron) lo mismo, se cuenta
+  // una vez: así una actividad que ambos tienen no se duplica. Si cada uno cambió algo distinto, se suman.
+  const claves = new Set([...enBase.keys(), ...enLocal.keys(), ...enRemoto.keys()]);
+  const destino = new Map<string, number>();
+  for (const k of claves) {
+    const nBase = enBase.get(k) ?? 0;
+    const dLocal = (enLocal.get(k) ?? 0) - nBase;
+    const dRemoto = (enRemoto.get(k) ?? 0) - nBase;
+    const cambio = dLocal * dRemoto > 0
+      ? Math.sign(dLocal) * Math.max(Math.abs(dLocal), Math.abs(dRemoto))
+      : dLocal + dRemoto;
+    destino.set(k, Math.max(0, nBase + cambio));
+  }
   const resultado = [...local];
-  for (const [k, nBase] of enBase) {
-    let quitar = nBase - (enRemoto.get(k) ?? 0);
+  // Se quitan los sobrantes de aquí (empezando por el final).
+  for (const [k, nLocal] of enLocal) {
+    let quitar = nLocal - (destino.get(k) ?? 0);
     for (let i = resultado.length - 1; i >= 0 && quitar > 0; i--) {
       if (clave(resultado[i]) === k) { resultado.splice(i, 1); quitar -= 1; }
     }
   }
-  const porAgregar = new Map<string, number>();
-  for (const [k, nRemoto] of enRemoto) {
-    const n = nRemoto - (enBase.get(k) ?? 0);
-    if (n > 0) porAgregar.set(k, n);
+  // Se agregan los que faltan, en el lugar que tenían en la lista del otro equipo.
+  const actual = contar(resultado);
+  const faltan = new Map<string, number>();
+  for (const [k, n] of destino) {
+    const f = n - (actual.get(k) ?? 0);
+    if (f > 0) faltan.set(k, f);
   }
   remoto.forEach((x, i) => {
     const k = clave(x);
-    const n = porAgregar.get(k) ?? 0;
+    const n = faltan.get(k) ?? 0;
     if (n <= 0) return;
-    porAgregar.set(k, n - 1);
+    faltan.set(k, n - 1);
     let posicion = 0;
     for (let j = i - 1; j >= 0; j--) {
       const anterior = clave(remoto[j]);
