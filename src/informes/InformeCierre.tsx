@@ -1,6 +1,7 @@
 // Informe de cierre de turno: resumen de la semana, pendientes, personal de turno, secciones de imágenes y descarga en Word.
 // Toma el personal del último día del cierre y permite agregar o quitar personas.
 
+import SelectorFoto from '../componentes/SelectorFoto';
 import CuentaCabecera from '../componentes/CuentaCabecera';
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from 'react';
 import type * as docx from 'docx';
@@ -1208,7 +1209,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
                           onClick={e => { if (src) { e.stopPropagation(); setFotoAmpliada(fotoConBloque(seccion.photos, pi, seccion.title)); } }}
                           className={`w-[110px] h-[82px] object-cover rounded mx-auto mb-1 bg-gray-100 ${src ? 'cursor-zoom-in' : ''}`}
                         />
-                        <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && assignFotoSeccion(e.target.files[0], seccion.id, pi)} className="text-[9px] w-full" />
+                        <SelectorFoto onElegir={archivo => assignFotoSeccion(archivo, seccion.id, pi)} />
                       </div>
                     ))}
                     <button type="button" onClick={() => addFotoASeccion(seccion.id)} className="btn-outline text-[#0E4660] px-2.5 py-1.5 rounded text-xs font-bold hover:bg-[#d5e7f8]">+ Foto</button>
@@ -1257,7 +1258,7 @@ export default function InformeCierre({ onBack }: InformeCierreProps) {
                         onClick={e => { if (c[cual]) { e.stopPropagation(); setFotoAmpliada(fotoConBloque([c.antes, c.despues], cual === 'antes' ? 0 : 1, c.placa.trim() ? `Camioneta ${c.placa.trim()}` : 'Camioneta', ['Antes', 'Después'])); } }}
                         className={`w-full h-[90px] object-cover rounded mb-1 bg-gray-100 ${c[cual] ? 'cursor-zoom-in' : ''}`}
                       />
-                      <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && assignCamionetaFoto(e.target.files[0], c.id, cual)} className="text-[9px] w-full" />
+                      <SelectorFoto onElegir={archivo => assignCamionetaFoto(archivo, c.id, cual)} />
                     </div>
                   ))}
                 </div>
