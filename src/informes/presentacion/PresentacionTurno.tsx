@@ -17,11 +17,11 @@ import { construirPresentacion, nombreArchivoPresentacion, textoInstalaciones, t
 import { generarPresentacionTurno } from './pptx';
 import PresentacionFds from './PresentacionFds';
 import { leerHorometros, leerReportesFds } from './datosFds';
-import { claveSitio, fdsDeSemana, filasMantenimientoAl, mantenimientosGeneradorDe, sitiosConHorometro, type DatosAutoFds } from './modeloFds';
+import { claveSitio, fdsDeSemana, filasMantenimientoAl, mantenimientosGeneradorDe, parseFechaFds, sitiosConHorometro, type DatosAutoFds, type FilaOmFds } from './modeloFds';
 import { crearLibroExcel, type ColumnaExcel, type ColoresColumna, type ValorExcel } from '../../lib/excel';
 import { listarMantenimientoGG, suscribirMantenimientoGG, type FilaMantenimientoGG } from '../../datos/mantenimientoGG';
 import type { Division } from '../../datos/divisiones';
-import { DIAS_POR_ANO, HORAS_ENTRE_MANTENIMIENTOS, LIMITES_DESDE_ULTIMO, semaforoDesdeUltimo, type Semaforo } from '../../datos/indicadoresMantenimientoGG';
+import { DIAS_POR_ANO, HORAS_ENTRE_MANTENIMIENTOS, LIMITES_DESDE_ULTIMO, semaforoDesdeUltimo, semaforoFecha, type Semaforo } from '../../datos/indicadoresMantenimientoGG';
 import DecoracionTemporada from '../../componentes/DecoracionTemporada';
 
 /** Turno completo (láminas del turno) o fin de semana (viernes a domingo). */
@@ -42,6 +42,62 @@ interface LecturaHorasTurno {
 }
 
 const numeroCL = new Intl.NumberFormat('es-CL');
+
+/** Fila de la tabla del turno: la de mantenimiento más el STATUS MMTTO y el refrigerante. */
+type FilaTablaTurno = FilaOmFds & { status: number | null; refrigerante: string | null };
+
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** "3.242", "3242", "3242,5" o "100%" -> número (null si no es número). */
+const numeroPegado = (t: string): number | null => {
+  const limpio = t.replace(/%/g, '').trim();
+  if (!limpio) return null;
+  const n = Number(limpio.replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * Lee la tabla pegada desde Excel (con los encabezados de la planilla "Datos GG Generadores"). Las columnas se
+ * reconocen por su nombre, así que el orden no importa. Sin encabezado "Sitio", no hay filas.
+ */
+function parseTablaTurno(texto: string): FilaTablaTurno[] {
+  const lineas = texto.split(/\r?\n/).filter(l => l.trim());
+  const separador = (lineas[0] ?? '').includes('\t') ? '\t' : ';';
+  const inicio = lineas.findIndex(l => sinTildes(l.split(separador)[0] ?? '') === 'sitio');
+  if (inicio < 0) return [];
+  const encabezados = lineas[inicio].split(separador).map(sinTildes);
+  const col = (pred: (h: string) => boolean) => encabezados.findIndex(pred);
+  const c = {
+    sitio: col(h => h === 'sitio'),
+    nombre: col(h => h.startsWith('nombre')),
+    ultimo: col(h => h.includes('ultimo mantenimiento (hrs)') || h === 'horas ultimo'),
+    fecha: col(h => h.startsWith('fecha ultimo')),
+    status: col(h => h.startsWith('status')),
+    dias: col(h => h.startsWith('dias')),
+    registradas: col(h => h.startsWith('horas registradas')),
+    refrigerante: col(h => h.includes('refrigerante')),
+  };
+  const celda = (cells: string[], i: number) => (i >= 0 ? (cells[i] ?? '').trim() : '');
+  const filas: FilaTablaTurno[] = [];
+  for (const linea of lineas.slice(inicio + 1)) {
+    const cells = linea.split(separador);
+    const sitio = celda(cells, c.sitio);
+    if (!sitio) continue;
+    const textoStatus = celda(cells, c.status);
+    const status = numeroPegado(textoStatus);
+    filas.push({
+      sitio,
+      nombre: celda(cells, c.nombre),
+      horasUltimo: numeroPegado(celda(cells, c.ultimo)),
+      fechaUltimo: parseFechaFds(celda(cells, c.fecha)),
+      dias: numeroPegado(celda(cells, c.dias)) ?? 180,
+      horasRegistradas: numeroPegado(celda(cells, c.registradas)),
+      // "100%" o 1 (fracción de Excel) -> 100; "90" -> 90.
+      status: status === null ? null : (textoStatus.includes('%') || status > 1 ? status : status * 100),
+      refrigerante: celda(cells, c.refrigerante) || null,
+    });
+  }
+  return filas;
+}
 /** Colores del semáforo de la tabla de mantenimiento (los de la lámina). */
 const CLASE_SEMAFORO: Record<Semaforo, string> = { verde: 'text-green-700', naranjo: 'text-amber-800', rojo: 'text-red-700' };
 /** "2026-11-20" -> "20/11/26" */
@@ -113,14 +169,22 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
   const claveHorasTurno = `${division}|${semana.fin}|${recargaTurno}|${claveSitiosHoras}`;
   const horasTurno = lecturaHorasTurno?.clave === claveHorasTurno ? lecturaHorasTurno : null;
   const cargandoMttoTurno = tablaMtto === null || horasTurno === null;
-  const filasMttoTurno = useMemo(() => filasMantenimientoAl(semana.fin, {
+  const filasMttoTurno = useMemo<FilaTablaTurno[]>(() => filasMantenimientoAl(semana.fin, {
     reportesFds: [],
     horometros: horasTurno?.horometros ?? {},
     mantenimientos: mantenimientosFds,
     tablaMantenimiento: tablaMtto ?? [],
+  }).map(f => {
+    const tabla = tablaMtto?.find(t => claveSitio(t.sitio) === claveSitio(f.sitio)) ?? null;
+    return { ...f, status: tabla ? tabla.statusPct : null, refrigerante: tabla?.refrigerante ?? null };
   }), [semana.fin, horasTurno, mantenimientosFds, tablaMtto]);
+  // Si se pegó una tabla nueva desde Excel para esta semana, esa reemplaza a la de la base.
+  const [pegadosTurno, setPegadosTurno] = useState<Record<string, string>>({});
+  const pegadoTurno = pegadosTurno[semana.inicio] ?? '';
+  const filasPegadasTurno = useMemo(() => (pegadoTurno.trim() ? parseTablaTurno(pegadoTurno) : null), [pegadoTurno]);
+  const baseTurno = filasPegadasTurno ?? filasMttoTurno;
   // Como en la lámina: de menos a más horas desde el último mantenimiento (sin el dato, al final).
-  const vistaMttoTurno = useMemo(() => filasMttoTurno
+  const vistaMttoTurno = useMemo(() => baseTurno
     .map(f => ({
       ...f,
       proximo: f.horasUltimo === null ? null : f.horasUltimo + HORAS_ENTRE_MANTENIMIENTOS,
@@ -129,29 +193,28 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
     }))
     .sort((a, b) => (a.desde === null || b.desde === null
       ? Number(a.desde === null) - Number(b.desde === null)
-      : a.desde - b.desde)), [filasMttoTurno]);
+      : a.desde - b.desde)), [baseTurno]);
   const mttoEnRojo = vistaMttoTurno.filter(f => f.desde !== null && semaforoDesdeUltimo(f.desde) === 'rojo').length;
   // Las mismas columnas de la planilla "Datos GG Generadores" (y de su exportación a Excel).
   const filasTablaTurno = useMemo(() => vistaMttoTurno.map(f => {
-    const tabla = tablaMtto?.find(t => claveSitio(t.sitio) === claveSitio(f.sitio)) ?? null;
     return {
       sitio: f.sitio,
       nombre: f.nombre,
       ultimoHoras: f.horasUltimo,
       ultimoFecha: f.fechaUltimo,
-      status: tabla ? tabla.statusPct / 100 : null,
+      status: f.status === null ? null : f.status / 100,
       proximo: f.proximo,
       intervalo: HORAS_ENTRE_MANTENIMIENTOS,
       dias: f.dias,
       estimada: f.estimada,
       anual: f.fechaUltimo ? masDias(f.fechaUltimo, DIAS_POR_ANO) : null,
-      refrigerante: tabla?.refrigerante ?? null,
+      refrigerante: f.refrigerante,
       registradas: f.horasRegistradas,
       restante: f.proximo === null || f.horasRegistradas === null ? null : f.proximo - f.horasRegistradas,
       desde: f.desde,
       columna1: f.desde === null ? null : f.desde - HORAS_ENTRE_MANTENIMIENTOS,
     };
-  }), [vistaMttoTurno, tablaMtto]);
+  }), [vistaMttoTurno]);
   const fechaRegistro = `${semana.fin.slice(8, 10)}-${semana.fin.slice(5, 7)}-${semana.fin.slice(0, 4)}`;
 
   const exportarTablaTurno = async () => {
@@ -444,50 +507,70 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
                     Ver los {vistaMttoTurno.length} generadores{mttoEnRojo ? ` · ${mttoEnRojo} con ${LIMITES_DESDE_ULTIMO.rojoDesde} h o más desde el último mantenimiento` : ''}
                   </summary>
                   <div className="mt-3 overflow-x-auto">
-                    <table className="w-full text-xs border-collapse whitespace-nowrap">
+                    <table className="w-full text-xs border-collapse">
                       <thead>
                         <tr className="text-left text-[#0E4660] border-b border-[#DCE1E6]">
-                          <th className="py-2 pr-3 font-bold">Sitio</th>
-                          <th className="py-2 pr-3 font-bold">Nombre del Equipo</th>
-                          <th className="py-2 pr-3 font-bold text-right">Último Mantenimiento (hrs)</th>
-                          <th className="py-2 pr-3 font-bold">Fecha Último Mantenimiento</th>
-                          <th className="py-2 pr-3 font-bold text-right">STATUS MMTTO</th>
-                          <th className="py-2 pr-3 font-bold text-right">Próximo Mantenimiento (hrs)</th>
-                          <th className="py-2 pr-3 font-bold text-right">Horas de Mantenimiento</th>
-                          <th className="py-2 pr-3 font-bold text-right">Días de mantenimiento</th>
-                          <th className="py-2 pr-3 font-bold">Fecha Estimada Próximo Mantenimiento</th>
-                          <th className="py-2 pr-3 font-bold">Fecha Mantenimiento Por Año</th>
-                          <th className="py-2 pr-3 font-bold">Nivel de refrigerante</th>
-                          <th className="py-2 pr-3 font-bold text-right">Horas Registradas al {fechaRegistro}</th>
-                          <th className="py-2 pr-3 font-bold text-right">Horas restante para el próximo MTTO</th>
-                          <th className="py-2 pr-3 font-bold text-right">Horas desde Último Mantenimiento</th>
-                          <th className="py-2 font-bold text-right">Columna1</th>
+                          <th className="py-2 pr-3 font-bold">Generador</th>
+                          <th className="py-2 pr-3 font-bold text-right">Último mto.</th>
+                          {/* En el celular se omite (es el último + 250): así caben las horas desde el último sin desplazar. */}
+                          <th className="hidden sm:table-cell py-2 pr-3 font-bold text-right">Próximo</th>
+                          <th className="py-2 pr-3 font-bold text-right">Horas al {fechaCorta(semana.fin)}</th>
+                          <th className="py-2 font-bold text-right">Desde el último</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {filasTablaTurno.map(f => (
-                          <tr key={f.sitio} className="border-b border-[#eef1f4] align-top">
-                            <td className="py-1.5 pr-3 font-mono">{f.sitio}</td>
-                            <td className="py-1.5 pr-3">{f.nombre}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.ultimoHoras === null ? '—' : numeroCL.format(f.ultimoHoras)}</td>
-                            <td className="py-1.5 pr-3 tabular-nums">{f.ultimoFecha ? fechaCorta(f.ultimoFecha) : '—'}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.status === null ? '—' : `${Math.round(f.status * 100)} %`}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.proximo === null ? '—' : numeroCL.format(f.proximo)}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{numeroCL.format(f.intervalo)}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.dias}</td>
-                            <td className="py-1.5 pr-3 tabular-nums">{f.estimada ? fechaCorta(f.estimada) : '—'}</td>
-                            <td className="py-1.5 pr-3 tabular-nums">{f.anual ? fechaCorta(f.anual) : '—'}</td>
-                            <td className="py-1.5 pr-3">{f.refrigerante ?? '—'}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.registradas === null ? '—' : numeroCL.format(f.registradas)}</td>
-                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.restante === null ? '—' : numeroCL.format(f.restante)}</td>
-                            <td className={`py-1.5 pr-3 text-right tabular-nums font-bold ${f.desde === null ? '' : CLASE_SEMAFORO[semaforoDesdeUltimo(f.desde)]}`}>
-                              {f.desde === null ? '—' : numeroCL.format(f.desde)}
+                        {vistaMttoTurno.map(f => (
+                          <tr key={f.sitio} className={`border-b border-[#eef1f4] align-top ${f.desde === null ? 'bg-amber-50' : ''}`}>
+                            <td className="py-1.5 pr-3">
+                              <span className="block font-mono">{f.sitio}</span>
+                              <span className="block text-gray-500">{f.nombre}</span>
                             </td>
-                            <td className="py-1.5 text-right tabular-nums">{f.columna1 === null ? '—' : numeroCL.format(f.columna1)}</td>
+                            <td className="py-1.5 pr-3 text-right tabular-nums">
+                              {f.horasUltimo === null ? '—' : numeroCL.format(f.horasUltimo)}
+                              <span className="block text-gray-500">{f.fechaUltimo ? fechaCorta(f.fechaUltimo) : '—'}</span>
+                            </td>
+                            <td className="hidden sm:table-cell py-1.5 pr-3 text-right tabular-nums">
+                              {f.proximo === null ? '—' : numeroCL.format(f.proximo)}
+                              <span className={`block ${f.estimada && semaforoFecha(f.estimada, semana.fin) !== 'verde' ? `font-bold ${CLASE_SEMAFORO[semaforoFecha(f.estimada, semana.fin)]}` : 'text-gray-500'}`}>
+                                {f.estimada ? fechaCorta(f.estimada) : '—'}
+                              </span>
+                            </td>
+                            <td className="py-1.5 pr-3 text-right tabular-nums">{f.horasRegistradas === null ? '—' : numeroCL.format(f.horasRegistradas)}</td>
+                            <td className={`py-1.5 text-right tabular-nums font-bold ${f.desde === null ? '' : CLASE_SEMAFORO[semaforoDesdeUltimo(f.desde)]}`}>
+                              {f.desde === null ? '—' : `${numeroCL.format(f.desde)} h`}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
+                  </div>
+                </details>
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-xs font-bold text-[#0E4660]">Corregir o pegar desde Excel</summary>
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs text-gray-500">
+                      Pega la tabla con su fila de encabezados (la misma de la planilla "Datos GG Generadores"). Las columnas se reconocen por su nombre. Solo cambia esta presentación: la base no se toca.
+                    </p>
+                    <textarea
+                      id="tabla-gg-turno"
+                      value={pegadoTurno}
+                      onChange={e => setPegadosTurno(prev => ({ ...prev, [semana.inicio]: e.target.value }))}
+                      rows={10}
+                      placeholder="Pega aquí la tabla de Excel, con su encabezado"
+                      className="w-full p-2 border border-[#DCE1E6] rounded-md text-xs font-mono whitespace-pre"
+                    />
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <span className={pegadoTurno.trim() && !filasPegadasTurno?.length ? 'text-amber-800' : 'text-gray-600'}>
+                        {pegadoTurno.trim()
+                          ? (filasPegadasTurno?.length ? `${filasPegadasTurno.length} generadores leídos desde el texto pegado.` : 'No se reconoce el encabezado "Sitio": se muestra la tabla de la base.')
+                          : 'Sin texto pegado: se muestra la tabla de la base.'}
+                      </span>
+                      {pegadoTurno.trim() && (
+                        <button type="button" onClick={() => setPegadosTurno(prev => ({ ...prev, [semana.inicio]: '' }))} className="font-bold text-[#0E4660] underline">
+                          Volver a la tabla de la base
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </details>
               </>
