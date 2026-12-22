@@ -63,10 +63,15 @@ function parseTablaTurno(texto: string): FilaTablaTurno[] {
   const lineas = texto.split(/\r?\n/).filter(l => l.trim());
   const separador = (lineas[0] ?? '').includes('\t') ? '\t' : ';';
   const inicio = lineas.findIndex(l => sinTildes(l.split(separador)[0] ?? '') === 'sitio');
-  if (inicio < 0) return [];
-  const encabezados = lineas[inicio].split(separador).map(sinTildes);
+  const conEncabezado = inicio >= 0;
+  // Con encabezado, las columnas se buscan por su nombre. Sin encabezado (solo las filas copiadas de Excel),
+  // se usa el orden de la planilla: B:P (15 columnas) o Sitio, Nombre, Horas último, Fecha, Días, Horas registradas.
+  const encabezados = conEncabezado ? lineas[inicio].split(separador).map(sinTildes) : [];
   const col = (pred: (h: string) => boolean) => encabezados.findIndex(pred);
-  const c = {
+  const sinEncabezado = (lineas[0] ?? '').split(separador).length >= 15
+    ? { sitio: 0, nombre: 1, ultimo: 2, fecha: 3, status: 4, dias: 7, registradas: 11, refrigerante: 10 }
+    : { sitio: 0, nombre: 1, ultimo: 2, fecha: 3, status: -1, dias: 4, registradas: 5, refrigerante: -1 };
+  const c = conEncabezado ? {
     sitio: col(h => h === 'sitio'),
     nombre: col(h => h.startsWith('nombre')),
     ultimo: col(h => h.includes('ultimo mantenimiento (hrs)') || h === 'horas ultimo'),
@@ -75,10 +80,10 @@ function parseTablaTurno(texto: string): FilaTablaTurno[] {
     dias: col(h => h.startsWith('dias')),
     registradas: col(h => h.startsWith('horas registradas')),
     refrigerante: col(h => h.includes('refrigerante')),
-  };
+  } : sinEncabezado;
   const celda = (cells: string[], i: number) => (i >= 0 ? (cells[i] ?? '').trim() : '');
   const filas: FilaTablaTurno[] = [];
-  for (const linea of lineas.slice(inicio + 1)) {
+  for (const linea of lineas.slice(conEncabezado ? inicio + 1 : 0)) {
     const cells = linea.split(separador);
     const sitio = celda(cells, c.sitio);
     if (!sitio) continue;
@@ -549,7 +554,7 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
                   <summary className="cursor-pointer text-xs font-bold text-[#0E4660]">Corregir o pegar desde Excel</summary>
                   <div className="mt-3 space-y-2">
                     <p className="text-xs text-gray-500">
-                      Pega la tabla con su fila de encabezados (la misma de la planilla "Datos GG Generadores"). Las columnas se reconocen por su nombre. Solo cambia esta presentación: la base no se toca.
+                      Copia desde Excel las filas de los generadores (con o sin la fila de encabezados) y pégalas aquí. Solo cambia esta presentación: la base no se toca.
                     </p>
                     <textarea
                       id="tabla-gg-turno"
@@ -562,7 +567,7 @@ export default function PresentacionTurno({ onBack, modoInicial = 'completo', bo
                     <div className="flex flex-wrap items-center gap-3 text-xs">
                       <span className={pegadoTurno.trim() && !filasPegadasTurno?.length ? 'text-amber-800' : 'text-gray-600'}>
                         {pegadoTurno.trim()
-                          ? (filasPegadasTurno?.length ? `${filasPegadasTurno.length} generadores leídos desde el texto pegado.` : 'No se reconoce el encabezado "Sitio": se muestra la tabla de la base.')
+                          ? (filasPegadasTurno?.length ? `${filasPegadasTurno.length} generadores leídos desde el texto pegado.` : 'No se reconocen filas: revisa que se copien las columnas de la planilla. Se muestra la tabla de la base.')
                           : 'Sin texto pegado: se muestra la tabla de la base.'}
                       </span>
                       {pegadoTurno.trim() && (
