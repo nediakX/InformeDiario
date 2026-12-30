@@ -22,6 +22,8 @@ export interface EvidenceBlockLike {
   photoCount?: number;
   /** Bloque especial "Cuadro Vertiv" (Turno Día): no cuenta para el avance del informe. */
   cuadroVertiv?: boolean;
+  /** La persona quitó la imagen automática de este bloque (Reportabilidad de GG): no se arma ni va al Word. */
+  sinImagenAutomatica?: boolean;
   /** Hojas del Checklist de Camioneta enviadas a este bloque, por patente (para reemplazarlas al actualizar). */
   checklistFotos?: Record<string, string[]>;
 }

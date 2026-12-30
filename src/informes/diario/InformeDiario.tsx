@@ -128,7 +128,7 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
   // "Reportabilidad de GG": el estado de los generadores. "Registro de mantenimiento de GG.": la tabla de mantenimiento.
   // Si se carga una foto, va la foto.
   const conGG = tieneReportabilidadGG(division);
-  const bloqueSinFoto = (b?: (typeof evidenceBlocks)[number]) => !!b && b.photos.length > 0 && !b.photos.some(Boolean);
+  const bloqueSinFoto = (b?: (typeof evidenceBlocks)[number]) => !!b && !b.sinImagenAutomatica && b.photos.length > 0 && !b.photos.some(Boolean);
   const bloqueReportabilidadGG = conGG ? evidenceBlocks.find(b => !b.cuadroVertiv && esReportabilidadGG(b.title)) : undefined;
   const bloqueRegistroGG = conGG ? evidenceBlocks.find(b => !b.cuadroVertiv && esRegistroGG(b.title)) : undefined;
   const vistaEstadoGG = useImagenGG('estado', division, fecha || null, bloqueSinFoto(bloqueReportabilidadGG));
@@ -709,9 +709,14 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
                         type="button"
                         onClick={e => {
                           e.stopPropagation();
+                          // Casilla con solo la imagen automática: se quita la imagen (el bloque fijo no se puede borrar).
+                          if (!src && automatica) {
+                            setEvidenceBlocks(prev => prev.map((b, i) => i === bi ? { ...b, sinImagenAutomatica: true } : b));
+                            return;
+                          }
                           requestRemovePhotoSlot(bi, pi);
                         }}
-                        title="Eliminar esta casilla de foto"
+                        title={!src && automatica ? 'Quitar la imagen automática' : 'Eliminar esta casilla de foto'}
                         aria-label="Eliminar esta casilla de foto"
                         className="absolute top-0.5 right-0.5 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center hover:bg-red-700"
                       >
@@ -739,6 +744,9 @@ export default function InformeDiario({ d, volverABorradores, goToNewInforme }: 
                       />
                       {automatica && (
                         <span className="absolute left-1/2 -translate-x-1/2 top-1 rounded-full bg-[#0E4660] text-white text-[9px] font-bold px-1.5 py-px pointer-events-none">Automática</span>
+                      )}
+                      {block.sinImagenAutomatica && pi === 0 && !src && (
+                        <button type="button" onClick={e => { e.stopPropagation(); setEvidenceBlocks(prev => prev.map((b, i) => i === bi ? { ...b, sinImagenAutomatica: false } : b)); }} className="w-full border border-[#0E4660] text-[#0E4660] rounded px-1.5 py-1 mb-1 text-[10px] font-bold hover:bg-[#d5e7f8]">Volver a la imagen automática</button>
                       )}
                       <button type="button" onClick={() => openDocumentScanner({ type: 'evidence', blockIndex: bi, photoIndex: pi })} className="w-full bg-[#0E4660] text-white rounded px-1.5 py-1 mb-1 text-[10px] font-bold">Escanear documento</button>
                       <span className="block text-[10px] text-gray-500">Imagen, cámara o app de escaneo:</span>

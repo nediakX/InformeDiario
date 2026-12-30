@@ -1566,7 +1566,7 @@ export function useInformeDiario({ view, setBorradores, borradoresRef, division,
       //   con el formato de un bloque de una foto.
       // - "Registro de mantenimiento de GG.": la tabla de mantenimiento, en una hoja horizontal al final del informe.
       const conGG = tieneReportabilidadGG(informe.division);
-      const bloqueSinFoto = (b?: EvidenceBlock) => !!b && b.photos.length > 0 && !b.photos.some(Boolean);
+      const bloqueSinFoto = (b?: EvidenceBlock) => !!b && !b.sinImagenAutomatica && b.photos.length > 0 && !b.photos.some(Boolean);
       const bloqueReportabilidadGG = conGG ? evidenceBlocks.find(b => !b.cuadroVertiv && esReportabilidadGG(b.title)) : undefined;
       const bloqueRegistroGG = conGG ? evidenceBlocks.find(b => !b.cuadroVertiv && esRegistroGG(b.title)) : undefined;
       const reportabilidadSinFoto = bloqueSinFoto(bloqueReportabilidadGG);

@@ -29,6 +29,8 @@ export interface EvidenceBlock {
   actIndex?: number;
   /** Bloque especial "Cuadro Vertiv" (Turno Día, opcional): va en su propia hoja horizontal. */
   cuadroVertiv?: boolean;
+  /** La persona quitó la imagen automática de este bloque (Reportabilidad de GG): no se arma ni va al Word. */
+  sinImagenAutomatica?: boolean;
   /** Hojas del Checklist de Camioneta enviadas a este bloque, por patente (para reemplazarlas al actualizar). */
   checklistFotos?: Record<string, string[]>;
 }
