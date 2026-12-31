@@ -107,7 +107,7 @@ export const nombreEnlace = (codigo: string) => {
 };
 
 /** Otros puntos que se pueden enlazar además de los carros (se escriben tal cual). */
-export const ENLACES_EXTRA = ['Caseta TruckShop'];
+export const ENLACES_EXTRA = ['Caseta TruckShop', 'Caseta Telecomunicaciones'];
 
 /** Casillas de cada sección (las que se repiten según la cantidad o los enlaces). */
 export function casillasDe(clave: ClaveSeccion, cantidad = 0, enlaces: string[] = []): Casilla[] {
