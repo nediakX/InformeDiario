@@ -324,8 +324,7 @@ export default function ImpresionRapida({ onBack }: ImpresionRapidaProps) {
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <button type="button" onClick={() => { setPersonas(prev => prev.map(p => ({ ...p, incluir: true }))); setResultado(null); }} disabled={personas.length === 0 || incluidas.length === personas.length} className="text-xs font-bold px-3 py-1.5 rounded-full border border-[#0E4660] text-[#0E4660] hover:bg-[#d5e7f8] disabled:opacity-40">Seleccionar todas</button>
-              <button type="button" onClick={() => { setPersonas(prev => prev.map(p => ({ ...p, incluir: false }))); setResultado(null); }} disabled={incluidas.length === 0} className="text-xs font-bold px-3 py-1.5 rounded-full border border-[#0E4660] text-[#0E4660] hover:bg-[#d5e7f8] disabled:opacity-40">Deseleccionar todas</button>
+              <button type="button" onClick={() => { const marcar = incluidas.length < personas.length; setPersonas(prev => prev.map(p => ({ ...p, incluir: marcar }))); setResultado(null); }} disabled={personas.length === 0} className="text-xs font-bold px-3 py-1.5 rounded-full border border-[#0E4660] text-[#0E4660] hover:bg-[#d5e7f8] disabled:opacity-40">{incluidas.length < personas.length ? 'Seleccionar todas' : 'Deseleccionar todas'}</button>
               <div className="text-xs font-bold px-3 py-1.5 rounded-full bg-[#e3edf3] text-[#0E4660]">{incluidas.length} persona{incluidas.length === 1 ? '' : 's'}</div>
             </div>
           </div>
