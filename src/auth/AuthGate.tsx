@@ -68,6 +68,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   // deja de valer solo (sin tener que limpiarlo a mano).
   const [perfilDe, setPerfilDe] = useState<{ userId: string; perfil: Perfil | null } | null>(null);
   const [recuperando, setRecuperando] = useState(false);
+  const [avisoRecuperacion, setAvisoRecuperacion] = useState<string | null>(null);
   const [pendientes, setPendientes] = useState(0);
 
   const userId = session?.user.id ?? null;
@@ -83,7 +84,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     if (parametros.get('type') === 'recovery' && tokenHash) {
       window.history.replaceState({}, '', window.location.pathname);
       void supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash }).then(({ error }) => {
-        if (error) console.error('No se pudo verificar el enlace de recuperación:', error);
+        if (error) {
+          console.error('No se pudo verificar el enlace de recuperación:', error);
+          setAvisoRecuperacion('El enlace de recuperación no es válido o ya venció. Pida uno nuevo desde "¿Olvidó su contraseña?".');
+        }
       });
     }
     void supabase.auth.getSession().then(({ data }) => {
@@ -179,7 +183,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (!sesionCargada) return <Cargando texto="CARGANDO…" />;
   if (recuperando && session) return <NuevaContrasena onListo={() => setRecuperando(false)} />;
-  if (!session) return <Acceso />;
+  if (!session) return <Acceso avisoInicial={avisoRecuperacion ?? undefined} />;
   if (!perfilCargado) return <Cargando texto="VERIFICANDO CUENTA…" />;
   if (!perfil || perfil.estado !== 'aprobado' || !valor) {
     return <EstadoCuenta perfil={perfil} onRevisar={() => cargarPerfil(session.user.id)} onCerrarSesion={cerrarSesion} />;

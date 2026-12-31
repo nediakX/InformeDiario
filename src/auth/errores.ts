@@ -14,6 +14,9 @@ export function mensajeErrorAuth(error: unknown): string {
   if (code === 'same_password' || msg.includes('should be different')) return 'La nueva contraseña debe ser distinta de la anterior.';
   if (e?.status === 429 || code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || msg.includes('for security purposes'))
     return 'Demasiados intentos seguidos. Espere un momento e inténtelo de nuevo.';
+  // Un 500 del servicio de autenticación no es falta de internet: suele ser el envío del correo que falla.
+  if (msg.includes('error sending') || msg.includes('recovery email') || (e?.status ?? 0) >= 500)
+    return 'El servicio no pudo completar la solicitud (problema del servidor o del envío de correos). Intente de nuevo en unos minutos.';
   if (esErrorDeRed(error) || msg.includes('network'))
     return 'Sin conexión a internet. La primera vez hay que ingresar con señal; después la app funciona también sin conexión en este dispositivo.';
   if (msg.includes('signups not allowed') || msg.includes('signup is disabled')) return 'El registro de nuevas cuentas está deshabilitado.';

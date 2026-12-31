@@ -12,7 +12,7 @@ type Aviso = { tipo: 'ok' | 'error'; texto: string } | null;
 
 const correoValido = (correo: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim());
 
-export default function Acceso() {
+export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
   // /registro abre la pestaña de registro; cualquier otra URL, la de inicio de sesión (y tras entrar,
   // la app sigue en esa URL: así un enlace directo a un informe funciona aunque haya que iniciar sesión).
   const location = useLocation();
@@ -26,7 +26,7 @@ export default function Acceso() {
   const [confirmacion, setConfirmacion] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [aviso, setAviso] = useState<Aviso>(null);
+  const [aviso, setAviso] = useState<Aviso>(avisoInicial ? { tipo: 'error', texto: avisoInicial } : null);
   const [errores, setErrores] = useState<Record<string, string>>({});
 
   const isRegister = pestana === 'register';
