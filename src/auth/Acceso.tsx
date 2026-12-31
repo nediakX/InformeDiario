@@ -6,6 +6,7 @@ import AuthLayout, { Field, Icon } from './AuthLayout';
 import { FAENAS, formatearRut, rutValido, type Faena } from './sesion';
 import { mensajeErrorAuth } from './errores';
 import { registrarActividad } from '../lib/actividad';
+import { esErrorDeRed } from '../lib/conexion';
 
 type Pestana = 'login' | 'register';
 type Aviso = { tipo: 'ok' | 'error'; texto: string } | null;
@@ -28,6 +29,9 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<Aviso>(avisoInicial ? { tipo: 'error', texto: avisoInicial } : null);
   const [errores, setErrores] = useState<Record<string, string>>({});
+  // Recuperación con código de 6 dígitos (sin enlace): tras pedirla, la persona escribe el código del correo.
+  const [pidiendoCodigo, setPidiendoCodigo] = useState(false);
+  const [codigo, setCodigo] = useState('');
 
   const isRegister = pestana === 'register';
 
@@ -60,9 +64,46 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
     return e;
   };
 
+  // Verifica el código de 6 dígitos del correo. Si es válido, Supabase inicia una sesión de
+  // recuperación y AuthGate muestra la pantalla de nueva contraseña.
+  async function verificarCodigo() {
+    const codigoLimpio = codigo.trim();
+    if (!/^\d{6}$/.test(codigoLimpio)) {
+      setErrores({ codigo: 'Ingrese el código de 6 dígitos que le enviamos al correo.' });
+      return;
+    }
+    setErrores({});
+    setEnviando(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: codigoLimpio, type: 'recovery' });
+      if (error) throw error;
+    } catch (error) {
+      setAviso({
+        tipo: 'error',
+        texto: esErrorDeRed(error)
+          ? mensajeErrorAuth(error)
+          : 'El código no es válido o ya venció. Pida uno nuevo con "¿Olvidó su contraseña?".',
+      });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function volverAIniciarSesion() {
+    setPidiendoCodigo(false);
+    setCodigo('');
+    setErrores({});
+    setAviso(null);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAviso(null);
+
+    if (pidiendoCodigo && !isRegister) {
+      await verificarCodigo();
+      return;
+    }
 
     if (isRegister) {
       const e = validarRegistro();
@@ -120,9 +161,11 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
     }
     setEnviando(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
       if (error) throw error;
-      setAviso({ tipo: 'ok', texto: 'Si el correo está registrado, recibirá un enlace para crear una nueva contraseña.' });
+      setPidiendoCodigo(true);
+      setCodigo('');
+      setAviso({ tipo: 'ok', texto: 'Si el correo está registrado, le llegará un código de 6 dígitos. Escríbalo abajo para crear una nueva contraseña.' });
     } catch (error) {
       setAviso({ tipo: 'error', texto: mensajeErrorAuth(error) });
     } finally {
@@ -248,7 +291,23 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
           </Field>
         )}
 
-        <Field id="password" label={isRegister ? 'CREAR CONTRASEÑA' : 'CONTRASEÑA'} icon="lock" error={errores.password}>
+        {!isRegister && pidiendoCodigo && (
+          <Field id="codigo" label="CÓDIGO DE 6 DÍGITOS" icon="lock" error={errores.codigo}>
+            <input
+              id="codigo"
+              className="field-input"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="123456"
+              value={codigo}
+              onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))}
+              aria-invalid={Boolean(errores.codigo)}
+            />
+          </Field>
+        )}
+
+        {!pidiendoCodigo && <Field id="password" label={isRegister ? 'CREAR CONTRASEÑA' : 'CONTRASEÑA'} icon="lock" error={errores.password}>
           <input
             id="password"
             type={showPassword ? 'text' : 'password'}
@@ -267,7 +326,7 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
           >
             <Icon name={showPassword ? 'eyeOff' : 'eye'} />
           </button>
-        </Field>
+        </Field>}
 
         {isRegister ? (
           <>
@@ -294,6 +353,15 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
               />
             </Field>
           </>
+        ) : pidiendoCodigo ? (
+          <>
+            <button type="button" className="link-button" onClick={() => void recuperarContrasena()} disabled={enviando}>
+              Reenviar código
+            </button>{' '}
+            <button type="button" className="link-button" onClick={volverAIniciarSesion} disabled={enviando}>
+              Volver a iniciar sesión
+            </button>
+          </>
         ) : (
           <button type="button" className="link-button" onClick={() => void recuperarContrasena()} disabled={enviando}>
             ¿Olvidó su contraseña?
@@ -301,7 +369,7 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
         )}
 
         <button className="primary-button" type="submit" disabled={enviando}>
-          <span>{enviando ? 'PROCESANDO…' : isRegister ? 'CREAR CUENTA EN TERRENO' : 'INGRESAR AL PANEL'}</span>
+          <span>{enviando ? 'PROCESANDO…' : isRegister ? 'CREAR CUENTA EN TERRENO' : pidiendoCodigo ? 'VERIFICAR CÓDIGO' : 'INGRESAR AL PANEL'}</span>
           <Icon name="arrow" />
         </button>
 
