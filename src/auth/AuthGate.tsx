@@ -76,6 +76,16 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   // Sesión guardada en el dispositivo + cambios (login, logout, renovación del token, recuperación).
   useEffect(() => {
+    // Enlace de recuperación con token_hash: la app verifica el token al abrirse, no al cargar el
+    // correo. Así un escáner de enlaces (p. ej. Outlook) no lo gasta antes que la persona.
+    const parametros = new URLSearchParams(window.location.search);
+    const tokenHash = parametros.get('token_hash');
+    if (parametros.get('type') === 'recovery' && tokenHash) {
+      window.history.replaceState({}, '', window.location.pathname);
+      void supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash }).then(({ error }) => {
+        if (error) console.error('No se pudo verificar el enlace de recuperación:', error);
+      });
+    }
     void supabase.auth.getSession().then(({ data }) => {
       setSession(sesionEfectiva(data.session));
       setSesionCargada(true);
