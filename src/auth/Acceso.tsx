@@ -68,8 +68,8 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
   // recuperación y AuthGate muestra la pantalla de nueva contraseña.
   async function verificarCodigo() {
     const codigoLimpio = codigo.trim();
-    if (!/^\d{6}$/.test(codigoLimpio)) {
-      setErrores({ codigo: 'Ingrese el código de 6 dígitos que le enviamos al correo.' });
+    if (!/^\d{6,10}$/.test(codigoLimpio)) {
+      setErrores({ codigo: 'Ingrese el código numérico que le enviamos al correo.' });
       return;
     }
     setErrores({});
@@ -165,7 +165,7 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
       if (error) throw error;
       setPidiendoCodigo(true);
       setCodigo('');
-      setAviso({ tipo: 'ok', texto: 'Si el correo está registrado, le llegará un código de 6 dígitos. Escríbalo abajo para crear una nueva contraseña.' });
+      setAviso({ tipo: 'ok', texto: 'Si el correo está registrado, le llegará un código por correo. Escríbalo abajo para crear una nueva contraseña.' });
     } catch (error) {
       setAviso({ tipo: 'error', texto: mensajeErrorAuth(error) });
     } finally {
@@ -292,14 +292,14 @@ export default function Acceso({ avisoInicial }: { avisoInicial?: string }) {
         )}
 
         {!isRegister && pidiendoCodigo && (
-          <Field id="codigo" label="CÓDIGO DE 6 DÍGITOS" icon="lock" error={errores.codigo}>
+          <Field id="codigo" label="CÓDIGO DEL CORREO" icon="lock" error={errores.codigo}>
             <input
               id="codigo"
               className="field-input"
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
-              placeholder="123456"
+              maxLength={10}
+              placeholder="Escriba el código"
               value={codigo}
               onChange={e => setCodigo(e.target.value.replace(/\D/g, ''))}
               aria-invalid={Boolean(errores.codigo)}
