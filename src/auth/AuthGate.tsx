@@ -81,9 +81,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     // correo. Así un escáner de enlaces (p. ej. Outlook) no lo gasta antes que la persona.
     const parametros = new URLSearchParams(window.location.search);
     const tokenHash = parametros.get('token_hash');
-    if (parametros.get('type') === 'recovery' && tokenHash) {
+    const tipo = parametros.get('type');
+    if ((tipo === 'recovery' || tipo === 'magiclink') && tokenHash) {
       window.history.replaceState({}, '', window.location.pathname);
-      void supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash }).then(({ error }) => {
+      void supabase.auth.verifyOtp({ type: tipo, token_hash: tokenHash }).then(({ error }) => {
         if (error) {
           console.error('No se pudo verificar el enlace de recuperación:', error);
           setAvisoRecuperacion('El enlace de recuperación no es válido o ya venció. Pida uno nuevo desde "¿Olvidó su contraseña?".');
